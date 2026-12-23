@@ -1,0 +1,41 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Solo lo que esta app cambia. `npx supabase config push` envía a la nube lo que
+  // está escrito aquí y no toca lo demás. Antes, mira `npx supabase config diff`.
+  //
+  // Los datos secretos (contraseña del correo, clave de Google) no van en este
+  // archivo: se escriben en el panel de Supabase. Ver docs/guia-supabase.md.
+  "project_id": "perubaba",
+
+  "auth": {
+    "site_url": "http://localhost:3000",
+    // A dónde se puede volver después de entrar. Al publicar la web, agrega su dirección.
+    "additional_redirect_urls": ["http://localhost:3000/**"],
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+
+    "email": {
+      "enabled": true,
+      // Nadie entra sin demostrar que el correo es suyo.
+      "enable_confirmations": true,
+      // Un código por minuto, para que nadie llene de correos a otra persona.
+      "max_frequency": "1m",
+      "otp_length": 6,
+      // Una hora. La pantalla y el correo dicen lo mismo.
+      "otp_expiry": 3600,
+
+      // Supabase usa uno para cuentas nuevas y otro para las que ya existen.
+      // Aquí son el mismo correo: la persona no tiene por qué notar la diferencia.
+      "template": {
+        "confirmation": {
+          "subject": "{{ .Token }} es tu código para entrar a PeruBaba",
+          "content_path": "./supabase/templates/codigo.html"
+        },
+        "magic_link": {
+          "subject": "{{ .Token }} es tu código para entrar a PeruBaba",
+          "content_path": "./supabase/templates/codigo.html"
+        }
+      }
+    }
+  }
+}

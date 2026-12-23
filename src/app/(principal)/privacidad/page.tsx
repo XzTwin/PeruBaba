@@ -1,0 +1,151 @@
+import type { Metadata } from "next";
+
+import { PaginaLegal } from "@/components/pagina-legal";
+import { EMPRESA } from "@/lib/legal";
+import { MARCA } from "@/lib/marca";
+
+export const metadata: Metadata = { title: "Política de privacidad" };
+
+const DATOS = [
+  {
+    dato: "Tu correo",
+    para: "Entrar a tu cuenta y avisarte de tus mensajes.",
+    ve: "Solo tú y nosotros.",
+  },
+  {
+    dato: "Tu nombre, tu distrito y tu foto",
+    para: "Que se sepa con quién se trata y qué hay cerca. La foto es opcional.",
+    ve: "Cualquiera.",
+  },
+  {
+    dato: "Tus publicaciones y reseñas",
+    para: "Vender, comprar y saber en quién confiar.",
+    ve: "Cualquiera.",
+  },
+  {
+    dato: "Tus chats",
+    para: "Que se pongan de acuerdo.",
+    ve: "Solo quienes conversan. Si alguien reporta el chat, revisamos una copia de los últimos mensajes.",
+  },
+  {
+    dato: "La foto de tu DNI",
+    para: "Darte el sello «Verificado». Es opcional.",
+    ve: "Solo quien la revisa. La borramos apenas termina. Guardamos el resultado, la fecha y una marca que no permite conocer tu número.",
+  },
+  {
+    dato: "Datos técnicos: hora, dirección IP y tipo de equipo",
+    para: "Detectar fallas y evitar abusos.",
+    ve: "Solo nosotros.",
+  },
+];
+
+export default function Privacidad() {
+  return (
+    <PaginaLegal
+      titulo="Política de privacidad"
+      esencial={[
+        "En tu perfil se ven tu nombre, tu distrito y tu foto. Nunca tu correo ni tu DNI.",
+        "No vendemos tus datos y no los usamos para publicidad.",
+        "Puedes mirar sin crear una cuenta.",
+        "Puedes pedirnos ver, corregir o borrar tus datos cuando quieras.",
+      ]}
+    >
+      <section>
+        <h2>1. Quién cuida tus datos</h2>
+        <p>
+          {EMPRESA.razonSocial}, con RUC {EMPRESA.ruc} y domicilio en {EMPRESA.domicilio}, es
+          responsable de tus datos según la Ley 29733, Ley de Protección de Datos Personales. Para
+          cualquier consulta, escribe a {EMPRESA.correo}.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Qué datos usamos y para qué</h2>
+        <dl className="mt-4 divide-y">
+          {DATOS.map(({ dato, para, ve }) => (
+            <div key={dato} className="py-4 first:pt-0">
+              <dt className="font-heading text-lg font-bold">{dato}</dt>
+              <dd className="mt-1">{para}</dd>
+              <dd className="mt-1 text-muted-foreground">
+                <span className="font-semibold">Quién lo ve:</span> {ve}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          El correo, el nombre y el distrito son necesarios para tener una cuenta. La foto y el DNI
+          son opcionales.
+        </p>
+        <p>
+          Si entras con Google, recibimos tu nombre y tu correo. No vemos tu contraseña ni tus
+          contactos.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. Con quién los compartimos</h2>
+        <p>
+          Con las empresas que hacen funcionar la app, y solo para eso: Supabase guarda la base de
+          datos y las fotos en servidores de São Paulo, Brasil; Vercel muestra la web desde
+          servidores en varios países; y Google, si entras con tu cuenta de Google. Esto significa
+          que tus datos salen del Perú.
+        </p>
+        <p>
+          También los entregamos cuando una autoridad lo pide con una orden válida. No los vendemos
+          ni los cedemos a nadie más.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. Cuánto tiempo los guardamos</h2>
+        <p>
+          Mientras tengas tu cuenta. Si la cierras, borramos tu perfil, tus fotos y tus
+          publicaciones. Conservamos solo lo que la ley nos obliga a guardar, como los reclamos.
+        </p>
+      </section>
+
+      <section>
+        <h2>5. Cookies</h2>
+        <p>
+          Usamos solo las necesarias para mantener tu sesión abierta. No usamos cookies de publicidad
+          ni de seguimiento.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Tus derechos</h2>
+        <p>
+          Puedes pedirnos ver tus datos, corregirlos, borrarlos u oponerte a que los usemos. Escribe a{" "}
+          {EMPRESA.correo} desde el correo de tu cuenta y te responderemos dentro del plazo que fija
+          la ley. Tu nombre, tu distrito y tu foto los puedes cambiar tú desde tu perfil.
+        </p>
+        <p>
+          Si no quedas conforme, puedes reclamar ante la Autoridad Nacional de Protección de Datos
+          Personales, del Ministerio de Justicia y Derechos Humanos.
+        </p>
+      </section>
+
+      <section>
+        <h2>7. Cómo los protegemos</h2>
+        <p>
+          La información viaja cifrada, cada persona solo puede cambiar lo suyo y no usamos
+          contraseñas que alguien pueda robarte. Si ocurriera un problema de seguridad que te afecte,
+          te avisaremos.
+        </p>
+      </section>
+
+      <section>
+        <h2>8. Menores de edad</h2>
+        <p>
+          {MARCA.nombre} es para mayores de 18 años. Si descubrimos la cuenta de un menor, la cerramos
+          y borramos sus datos.
+        </p>
+      </section>
+
+      <section>
+        <h2>9. Cambios</h2>
+        <p>Si cambiamos algo importante, te avisaremos en la app antes de que empiece a regir.</p>
+      </section>
+    </PaginaLegal>
+  );
+}

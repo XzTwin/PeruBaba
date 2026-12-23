@@ -1,0 +1,42 @@
+# Para la revisión legal
+
+Los textos de `/terminos` y `/privacidad` son borradores. Los escribió un asistente de IA, no un
+abogado. **No abras la app al público sin que un abogado peruano los revise.** Lleva esta lista.
+
+## Datos que faltan completar
+
+Están en `src/lib/legal.ts` y aparecen entre corchetes en los textos.
+
+- [ ] Razón social o nombre de la persona responsable
+- [ ] RUC
+- [ ] Domicilio
+- [ ] Correo de contacto, para reclamos y pedidos sobre datos personales
+
+## Preguntas para el abogado
+
+**Datos personales (Ley 29733 y su reglamento, DS 016-2024-JUS)**
+
+- [ ] ¿Basta con aceptar los textos al crear la cuenta, o hace falta una casilla aparte?
+- [ ] Los datos se guardan en Brasil y pasan por servidores de otros países. ¿Qué hay que declarar?
+- [ ] ¿Hay que inscribir la base de datos de usuarios antes de abrir?
+- [ ] ¿Se puede pedir foto del DNI para el sello «Verificado», borrarla al terminar la revisión y
+      guardar solo el resultado, la fecha y una marca irreversible del número?
+- [ ] ¿Qué plazos se aplican para responder pedidos y para conservar datos de cuentas cerradas?
+
+**Consumidor (Ley 29571 y Libro de Reclamaciones)**
+
+- [ ] ¿Qué responsabilidad tiene la plataforma en ventas entre personas, sin cobros ni comisiones?
+- [ ] ¿Es válida la sección «Nuestra responsabilidad» como está escrita?
+- [ ] ¿Qué se le debe exigir a quien vende de forma habitual?
+- [ ] Libro de Reclamaciones virtual (Ley 32495, DS 006-2014-PCM): se construye en la fase E.
+      Revisar el formulario antes de abrir.
+
+**Productos**
+
+- [ ] Revisar la lista de «Qué no se puede publicar».
+- [ ] ¿Qué hacer si la policía o la fiscalía pide datos de una cuenta?
+
+## Cuando cambie el texto
+
+Actualiza `VERSION_LEGAL` y `FECHA_LEGAL` en `src/lib/legal.ts`. Cada cuenta guarda qué versión
+aceptó y cuándo.
