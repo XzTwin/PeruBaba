@@ -49,19 +49,25 @@ avisa y sigue cuando vuelve.
 - **Cómo se gana la confianza.** El DNI nunca será público, solo podrán reseñarse quienes cerraron una
   venta, y quien venda algo con detalles tendrá que contarlos.
 - **Qué no va en la primera versión.** Pagos, comisiones, delivery y publicidad.
-- **Cuándo una fase está terminada.** Compila, tiene pruebas y se ve bien en un celular de 375 px y en
-  una computadora.
 - **Con qué se construye.** Next.js, TypeScript, Tailwind, shadcn/ui y Supabase.
 
-## Cómo lo hago
+## Cómo trabajo con Claude
 
-Lo construyo con [Claude Code](https://claude.com/claude-code). Yo defino el producto, las reglas y las
-fases, y apruebo cada una antes de seguir. Claude escribe el código y las pruebas, y propone mejoras que yo
-apruebo. Por ejemplo, entrar con un código en vez de una contraseña, o borrar la foto del DNI apenas se
-revise.
+Dirijo el desarrollo y uso [Claude Code](https://claude.com/claude-code) para programar. Claude escribe el
+código y las pruebas. Yo defino qué se construye, reviso lo que entrega y apruebo cada fase.
 
-Todo está a la vista: [mi pedido original](docs/encargo.md) y
-[las decisiones del proyecto](CLAUDE.md).
+1. **Primero especifico.** Antes de la primera línea de código escribí
+   [qué se construye y con qué reglas](docs/encargo.md): flujos, alcance y exigencias técnicas, como Row
+   Level Security en todas las tablas, validación en el servidor y contraste AA.
+2. **Después reviso el plan.** Pedí ver los flujos, el esquema de la base de datos y la arquitectura antes
+   de programar. Claude propuso seis cambios y los aprobé. Por ejemplo, entrar con un código en vez de una
+   contraseña, o borrar la foto del DNI apenas se revise.
+3. **Se construye por fases.** Cada una cierra solo si compila, sus flujos principales tienen pruebas y se
+   ve bien en un celular de 375 px y en una computadora.
+4. **Reviso el código.** También sus comprobaciones automáticas: análisis estático, tipos, permisos de la
+   base y recorridos en el navegador. La siguiente fase empieza cuando apruebo la anterior.
+
+Las [decisiones del proyecto](CLAUDE.md) quedan escritas, para que cada fase respete las anteriores.
 
 ## Tecnología
 
@@ -137,5 +143,5 @@ PeruBaba is a person-to-person marketplace for Lima, designed for people who hav
 online. Phase 1 of 5 is done: passwordless sign-in and public profiles, with row-level security,
 accessibility checks and end-to-end tests. It runs locally with sample data and is not live yet.
 
-I define the product, the rules and the acceptance criteria, and approve each phase. Claude Code writes
-the code and the tests.
+I write the spec, review the plan and the code, and approve each phase before the next one starts. Claude
+Code writes the code and the tests.
