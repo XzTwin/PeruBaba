@@ -14,11 +14,15 @@ import {
 } from "./ayudas";
 
 const LAMPARA = "/p/lampara-de-mesa-azul-dem2aa3x";
+const CASACA = "/p/casaca-de-jean-talla-m-dem2aa8x";
 const PUBLICAS = [
   "/",
+  "/ropa",
+  "/buscar?categoria=ropa&genero=mujer&talla=m",
   "/buscar?categoria=muebles&distrito=150113&cercanos=1",
   "/buscar?q=submarino",
   LAMPARA,
+  CASACA,
   "/p/no-existe",
   "/favoritos",
   "/mensajes",
@@ -112,9 +116,16 @@ test("cada paso para vender es accesible y entra en la pantalla", async ({ page 
   await siguiente.click();
   await siguiente.click();
   await revisarPantalla(page, "faltan datos");
-  await page.getByLabel("¿Qué vendes?").fill("Bicicleta");
+  await page.getByLabel("¿Qué vendes?").fill("Casaca");
   await page.getByLabel("¿Cuánto pides?").fill("1500");
   await revisarPantalla(page, "qué es");
+  await siguiente.click();
+  await siguiente.click();
+  await expect(page.getByText("Marca para quién es.")).toBeVisible();
+  await revisarPantalla(page, "faltan los datos de la ropa");
+  for (const quien of ["Mujer", "Niño"]) await page.getByText(quien, { exact: true }).click();
+  await revisarPantalla(page, "datos de la ropa");
+  await page.getByText("Única", { exact: true }).click();
   await siguiente.click();
   await page.getByText("Con detalles").click();
   await page.getByRole("button", { name: "Publicar" }).click();
@@ -130,7 +141,7 @@ test("los paneles que se abren encima son accesibles", async ({ page }, info) =>
   await expect(page.getByRole("dialog")).toBeVisible();
   await revisarPantalla(page, "fotos en grande");
   if (info.project.name !== "celular") return;
-  await page.goto("/buscar?distrito=150113&filtros=1");
+  await page.goto("/buscar?categoria=ropa&distrito=150113&filtros=1");
   await expect(page.getByRole("dialog")).toBeVisible();
   await revisarPantalla(page, "filtros");
 });
@@ -152,9 +163,12 @@ for (const { caso, ancho, letra } of [
     const revisarAncho = (pantalla: string) => revisarQueEntre(page, letra, pantalla);
     for (const ruta of [
       "/",
+      "/ropa",
       "/buscar?categoria=vehiculos&distrito=150133&cercanos=1&min=10&max=90000",
-      "/buscar?filtros=1",
+      "/buscar?categoria=ropa&genero=mujer&tipo=vestidos&talla=m&distrito=150133",
+      "/buscar?categoria=ropa&filtros=talla",
       LAMPARA,
+      CASACA,
       "/perfil",
       "/u/rosaq234",
       "/privacidad",
@@ -179,9 +193,13 @@ for (const { caso, ancho, letra } of [
     await expect(page.getByRole("status", { name: /foto/ })).toHaveCount(0);
     await revisarAncho("fotos");
     await siguiente.click();
-    await page.getByLabel("¿Qué vendes?").fill("Refrigeradora");
+    await page.getByLabel("¿Qué vendes?").fill("Impermeable");
     await page.getByLabel("¿Cuánto pides?").fill("999999");
     await revisarAncho("qué es");
+    await siguiente.click();
+    await page.getByText("Bebé", { exact: true }).click();
+    await revisarAncho("datos de la ropa");
+    await page.getByText("18 a 24 meses").click();
     await siguiente.click();
     await page.getByText("Con detalles").click();
     await revisarAncho("último paso");
@@ -191,6 +209,18 @@ for (const { caso, ancho, letra } of [
     await revisarAncho("su publicación");
   });
 }
+
+test("en una tableta nada se corta", async ({ page }, info) => {
+  test.skip(info.project.name !== "escritorio", "basta con probarlo una vez");
+  for (const width of [768, 1024]) {
+    await page.setViewportSize({ width, height: 1024 });
+    for (const ruta of ["/", "/ropa", "/buscar?categoria=ropa", CASACA]) {
+      await page.goto(ruta);
+      await expect(page.getByLabel("Cargando")).toHaveCount(0);
+      await revisarQueEntre(page, "100%", `${ruta} a ${width}`);
+    }
+  }
+});
 
 test("la barra de abajo navega y marca dónde estás", async ({ page }, info) => {
   test.skip(info.project.name !== "celular", "solo existe en el celular");

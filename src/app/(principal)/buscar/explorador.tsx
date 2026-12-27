@@ -1,12 +1,13 @@
 "use client";
 
-import { FadersHorizontalIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { CaretDownIcon, FadersHorizontalIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useTransition, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
+import { conMayuscula, frasesDe, opcionesPara } from "@/lib/atributos";
 import { ORDENES, POR_PAGINA, rutaBuscar, type Filtros, type Orden } from "@/lib/busqueda";
 import type { Categoria } from "@/lib/categorias";
 import type { Distrito } from "@/lib/datos/distritos";
@@ -41,7 +42,8 @@ export function Explorador({ titulo, filtros, categorias, distritos, children }:
     });
   }
 
-  const activos = describirActivos(filtros, categorias, distritos);
+  const rapidos = filtrosRapidos(filtros, categorias, distritos);
+  const puestos = rapidos.filter(({ quitar }) => quitar).length;
   const comunes = { filtros, categorias, distritos };
 
   return (
@@ -61,28 +63,43 @@ export function Explorador({ titulo, filtros, categorias, distritos, children }:
           >
             <FadersHorizontalIcon aria-hidden weight="bold" />
             Filtros
-            {activos.length > 0 && (
+            {puestos > 0 && (
               <span className="-mr-1.5 flex size-6 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">
-                {activos.length}
+                {puestos}
               </span>
             )}
           </Button>
           <SelectorOrden filtros={filtros} alElegir={(orden) => ir({ orden })} />
         </div>
 
-        {activos.length > 0 && (
-          <ul aria-label="Filtros puestos" className="mt-3 flex flex-wrap gap-x-2">
-            {activos.map(({ nombre, quitar }) => (
-              <li key={nombre}>
+        {rapidos.length > 0 && (
+          <ul
+            aria-label="Filtros rápidos"
+            className="-mx-4 mt-2 flex gap-x-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
+          >
+            {rapidos.map(({ nombre, quitar, elegir }) => (
+              <li key={nombre} className={cn("shrink-0", elegir && "lg:hidden")}>
                 <button
                   type="button"
-                  aria-label={`Quitar filtro: ${nombre}`}
-                  onClick={() => ir(quitar)}
-                  className="group flex min-h-11 items-center"
+                  aria-label={quitar && `Quitar filtro: ${nombre}`}
+                  aria-haspopup={elegir ? "dialog" : undefined}
+                  onClick={() => (quitar ? ir(quitar) : panel.abrir(elegir))}
+                  className="group flex min-h-11 items-center rounded-full"
                 >
-                  <span className="flex items-center gap-1.5 rounded-full bg-accent py-1.5 pr-2.5 pl-3.5 text-left text-sm font-semibold text-accent-foreground group-hover:bg-border">
+                  <span
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full border-[1.5px] py-1 pr-2.5 pl-3.5 text-left text-sm font-semibold",
+                      quitar
+                        ? "border-accent bg-accent text-accent-foreground group-hover:border-border group-hover:bg-border"
+                        : "border-input group-hover:border-foreground",
+                    )}
+                  >
                     {nombre}
-                    <XIcon aria-hidden weight="bold" className="size-3.5 shrink-0" />
+                    {quitar ? (
+                      <XIcon aria-hidden weight="bold" className="size-3.5 shrink-0" />
+                    ) : (
+                      <CaretDownIcon aria-hidden weight="bold" className="size-3.5 shrink-0" />
+                    )}
                   </span>
                 </button>
               </li>
@@ -113,6 +130,7 @@ export function Explorador({ titulo, filtros, categorias, distritos, children }:
             {...comunes}
             alAplicar={(cambios) => ir(cambios, true)}
             cargando={cargando}
+            abrirEn={panel.valor ?? undefined}
           />
         </DialogContent>
       </Dialog>
@@ -150,22 +168,39 @@ function SelectorOrden({
   );
 }
 
-type Activo = { nombre: string; quitar: Partial<Filtros> };
+type Rapido =
+  /** Un filtro puesto, con lo que hay que cambiar para quitarlo. */
+  | { nombre: string; quitar: Partial<Filtros>; elegir?: undefined }
+  /** Un dato de la categoría que todavía se puede elegir, como la talla. */
+  | { nombre: string; quitar?: undefined; elegir: string };
 
-/** Cada filtro puesto, con su nombre y lo que hay que cambiar para quitarlo. */
-function describirActivos(
-  { categoria, estados, distrito, cercanos, min, max }: Filtros,
+function filtrosRapidos(
+  { categoria: categoriaId, atributos, estados, distrito, cercanos, min, max }: Filtros,
   categorias: Categoria[],
   distritos: Distrito[],
-): Activo[] {
-  const nombreCategoria = categorias.find(({ id }) => id === categoria)?.nombre;
+): Rapido[] {
+  const categoria = categorias.find(({ id }) => id === categoriaId);
   const nombreDistrito = distritos.find(({ id }) => id === distrito)?.nombre;
   const [desde, hasta] = [min, max].map((soles) => soles && formatearPrecio(soles * 100));
   const precio =
     desde && hasta ? `${desde} a ${hasta}` : desde ? `Desde ${desde}` : hasta && `Hasta ${hasta}`;
 
-  const todos: (Omit<Activo, "nombre"> & { nombre?: string | 0 })[] = [
-    { nombre: nombreCategoria, quitar: { categoria: undefined } },
+  // Cada dato conserva su sitio, esté puesto o no: así no hay que volver a buscarlo.
+  const pedidos = categoria?.atributos ?? [];
+  const suyos = pedidos.flatMap((atributo): Rapido[] => {
+    const { id, nombre } = atributo;
+    const elegidos = atributos[id] ?? [];
+    if (elegidos.length === 0) {
+      return opcionesPara(atributo, pedidos, atributos).length ? [{ nombre, elegir: id }] : [];
+    }
+    return elegidos.map((opcion) => ({
+      nombre: conMayuscula(frasesDe(atributo, { [id]: [opcion] })[0]),
+      quitar: { atributos: { ...atributos, [id]: elegidos.filter((otra) => otra !== opcion) } },
+    }));
+  });
+
+  const comunes: { nombre?: string | 0; quitar: Partial<Filtros> }[] = [
+    { nombre: categoria?.nombre, quitar: { categoria: undefined, atributos: {} } },
     { nombre: precio, quitar: { min: undefined, max: undefined } },
     ...estados.map((estado) => ({
       nombre: buscarEstado(estado).nombre,
@@ -176,5 +211,8 @@ function describirActivos(
       quitar: { distrito: undefined, cercanos: false },
     },
   ];
-  return todos.flatMap(({ nombre, quitar }) => (nombre ? [{ nombre, quitar }] : []));
+  return [
+    ...suyos,
+    ...comunes.flatMap(({ nombre, quitar }) => (nombre ? [{ nombre, quitar }] : [])),
+  ];
 }

@@ -8,7 +8,7 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 
 ## Cómo se trabaja
 
-- Fases: A base, registro y perfiles (lista) · B publicar y explorar · C ropa · D chat · E ventas,
+- Fases: A base, registro y perfiles, B publicar y explorar y C ropa (listas) · D chat · E ventas,
   reseñas, reportes, administrador y legal. **Se espera el OK del usuario entre una y otra.**
 - Una fase cierra cuando compila, sus flujos tienen pruebas y se recorrió a 375 px y en escritorio.
   Luego: commit, resumen de lo nuevo, cómo probarlo y qué no se pudo probar.
@@ -42,6 +42,10 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - Una búsqueda nueva conserva solo el distrito. El distrito de quien no tiene cuenta va en una cookie y
   queda elegido al registrarse.
 - El corazón de favoritos está solo dentro de la publicación, no en las tarjetas.
+- `/ropa` es la portada de la ropa; las demás categorías van directo a sus resultados. La portada y los
+  filtros solo ofrecen lo que tiene algo a la venta.
+- Al vender ropa, el título marca solo la prenda, la talla, la marca y para quién es. El paso «Unos datos
+  más» sale solo si la categoría pide datos.
 - «Escribirle» abre un aviso hasta la fase D (`acciones-comprador.tsx`).
 - Cambiar el nombre: `src/lib/marca.ts`, `supabase/templates/codigo.html`, los asuntos en
   `supabase/config.jsonc` y `npm run imagenes`.
@@ -64,6 +68,10 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - Funciones de apoyo en el esquema `interno`. Las `security definer` llevan `set search_path = ''`.
 - Usa `real` y no `numeric` en números que lee la app: en la demo, `numeric` llega como texto.
 - Las categorías viven en la base, con su ícono y las palabras que las sugieren.
+- Los datos que pide una categoría viven en `atributos` y `opciones`: para que otra pida los suyos se
+  agregan filas, sin tocar código. El que se llama `tipo` dice qué es la cosa; `muestra` y `grupos`
+  deciden qué tallas van con quién. Las reglas están en `revisarAtributos` y en
+  `interno.revisar_atributos`: si cambias una, cambia la otra.
 - Búsqueda: `buscar_publicaciones`. `interno.clave` escribe el texto como suena; si la cambias,
   `ejemplos.test.ts` comprueba que cada palabra de un título lleve a su publicación.
 - `tipos.ts` se actualiza a mano con cada migración hasta enlazar el proyecto de la nube.
@@ -78,16 +86,18 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - `caida.ts` apaga la base para todos; corre al final.
 - `publicacion.spec.ts` elimina una publicación: pasa una sola vez por cada encendido del servidor.
 - GitHub corre todo en cada cambio (`.github/workflows/revisar.yml`), con más tiempo de espera.
-- `npm run cronometro` mide la meta de 30 segundos para publicar. En la fase B tomó unos 20.
+- `npm run cronometro` mide la meta de 30 segundos para publicar. En la fase C tomó unos 20, y
+  una prenda, 23.
+- No más de 8 navegadores a la vez: con 12 se satura el servidor y fallan pruebas sanas.
+- Next.js conserva oculta la página anterior: busca dentro de `article` o con
+  `filter({ visible: true })`.
 - Para no compilar cada vez: `npm run servidor:pruebas` y, en otra ventana, `SERVIDOR_ENCENDIDO=1`.
 
 ## Pendiente
 
-- Por probar: el pipeline (corre recién al subir), botón «Compartir», correos reales, Google real, un
-  Android de verdad y WhatsApp real.
-- C: al sumar los datos de la ropa, volver a correr `npm run cronometro`.
+- Por probar: botón «Compartir», correos reales, Google real, un Android de verdad y WhatsApp real.
 - E: borrar cuenta y sus fotos; borrar las fotos que se subieron y nunca se publicaron; tope de
   publicaciones y fotos por cuenta; Libro de Reclamaciones (leer antes los numerales 24.4 y 24.5 del DL
   1729).
-- Antes de abrir: captcha al pedir el código, Resend, planes de pago de Supabase y Vercel, abogado y
-  búsqueda del nombre en Indecopi.
+- Antes de abrir: captcha al pedir el código, Resend, planes de pago de Supabase y Vercel, abogado
+  (incluida la venta de ropa usada: `docs/revision-legal.md`) y búsqueda del nombre en Indecopi.

@@ -80,6 +80,8 @@ export default function Terminos() {
         <ul>
           <li>Cosas robadas o de origen dudoso, como celulares bloqueados.</li>
           <li>Falsificaciones y copias sin autorización.</li>
+          <li>Ropa y calzado usados traídos de otro país para revenderlos.</li>
+          <li>Ropa interior usada.</li>
           <li>Armas, municiones y explosivos.</li>
           <li>Drogas, medicinas, alcohol, tabaco y vapeadores.</li>
           <li>Animales.</li>

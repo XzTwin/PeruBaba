@@ -9,6 +9,7 @@ import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
 import { EstadoVacio } from "@/components/estado-vacio";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { soloConVenta } from "@/lib/atributos";
 import {
   leerFiltros,
   POR_PAGINA,
@@ -16,19 +17,21 @@ import {
   rutaBuscar,
   type Filtros,
 } from "@/lib/busqueda";
+import { describirCategoria } from "@/lib/categorias";
 import { obtenerCategorias } from "@/lib/datos/categorias";
 import { obtenerDistritos } from "@/lib/datos/distritos";
-import { buscarPublicaciones } from "@/lib/datos/publicaciones";
+import { buscarPublicaciones, obtenerOpcionesEnVenta } from "@/lib/datos/publicaciones";
 
 import { Explorador } from "./explorador";
 import { VerMas } from "./ver-mas";
 
 type Props = PageProps<"/buscar">;
 
-/** "«bicicleta» en Lince", "Hogar cerca de Surco", "Todo lo que se vende" */
-async function describirBusqueda({ texto, categoria, distrito, cercanos }: Filtros) {
+/** "«bicicleta» en Lince", "Vestidos para mujer talla M cerca de Surco", "Todo lo que se vende" */
+async function describirBusqueda({ texto, categoria, atributos, distrito, cercanos }: Filtros) {
   const [categorias, distritos] = await Promise.all([obtenerCategorias(), obtenerDistritos()]);
-  const que = texto ? `«${texto}»` : categorias.find(({ id }) => id === categoria)?.nombre;
+  const suya = categorias.find(({ id }) => id === categoria);
+  const que = texto ? `«${texto}»` : suya && describirCategoria(suya, atributos);
   const donde = distritos.find(({ id }) => id === distrito)?.nombre;
   return [
     que ?? "Todo lo que se vende",
@@ -39,12 +42,15 @@ async function describirBusqueda({ texto, categoria, distrito, cercanos }: Filtr
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const filtros = leerFiltros(await searchParams);
+  const filtros = leerFiltros(await searchParams, await obtenerCategorias());
+  const { categoria, atributos } = filtros;
   return {
     title: await describirBusqueda(filtros),
-    // En Google, solo las categorías: cada búsqueda posible sería una página repetida.
+    // En Google, solo las categorías y sus tipos: cada búsqueda sería una página repetida.
     robots: filtros.texto ? { index: false } : undefined,
-    alternates: { canonical: rutaBuscar({ categoria: filtros.categoria }) },
+    alternates: {
+      canonical: rutaBuscar({ categoria, atributos: atributos.tipo && { tipo: atributos.tipo } }),
+    },
   };
 }
 
@@ -59,7 +65,17 @@ export default function Buscar({ searchParams }: Props) {
 }
 
 async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
-  const filtros = leerFiltros(await searchParams);
+  const [todas, enVenta] = await Promise.all([obtenerCategorias(), obtenerOpcionesEnVenta()]);
+  const filtros = leerFiltros(await searchParams, todas);
+  // Los filtros ofrecen lo que hay: elegir una talla no debe llevar a una página vacía.
+  const categorias = todas.map((categoria) => ({
+    ...categoria,
+    atributos: soloConVenta(
+      categoria.atributos,
+      enVenta[categoria.id],
+      categoria.id === filtros.categoria ? filtros.atributos : undefined,
+    ),
+  }));
 
   return (
     <>
@@ -73,7 +89,7 @@ async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
       <Explorador
         titulo={await describirBusqueda(filtros)}
         filtros={filtros}
-        categorias={await obtenerCategorias()}
+        categorias={categorias}
         distritos={await obtenerDistritos()}
       >
         <Suspense fallback={<CuadriculaCargando cantidad={6} angosta />}>

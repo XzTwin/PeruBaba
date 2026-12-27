@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Aviso } from "@/components/aviso";
 import { CampoFotos, useAlbum, useElegirFotos } from "@/components/publicar/campo-fotos";
 import {
+  CampoAtributo,
   CampoCategoria,
   CampoDescripcion,
   CampoDetalle,
@@ -43,21 +44,32 @@ import { MAX_FOTOS } from "@/lib/fotos";
 import { avanzar, retroceder } from "@/lib/historial";
 import { rutaEntrar } from "@/lib/rutas";
 
-import { AsistenteCargando, MarcoAsistente, PASOS } from "./marco-asistente";
+import { AsistenteCargando, MarcoAsistente } from "./marco-asistente";
 
 const VACIO: Borrador = { valores: VALORES_VACIOS, categoriaElegida: false, fotos: [] };
+const TITULOS = {
+  fotos: "Empieza por las fotos",
+  producto: "Cuenta qué es",
+  datos: "Unos datos más",
+  estado: "Último paso",
+};
 const SIN_CONEXION = "No pudimos publicar. Revisa tu internet y toca «Publicar» otra vez.";
 
 type Props = { usuarioId: string; distrito: string; categorias: Categoria[] };
 
-/** Publicar en tres pasos. Empieza por recuperar lo que quedó a medias, si hay algo. */
+/**
+ * Publicar en tres pasos, o cuatro si la categoría pide sus propios datos. Empieza por
+ * recuperar lo que quedó a medias, si hay algo.
+ */
 export function Asistente(props: Props) {
   const [inicio, setInicio] = useState<{ vez: number; borrador: Borrador } | null>(null);
 
   useEffect(() => {
     let vigente = true;
     void leerBorrador(props.usuarioId).then(({ textos, fotos }) => {
-      const borrador = { ...VACIO, ...textos, fotos };
+      // Un borrador guardado antes de una mejora puede no traer todos los campos.
+      const valores = { ...VALORES_VACIOS, ...textos?.valores };
+      const borrador = { ...VACIO, ...textos, valores, fotos };
       if (vigente) setInicio((previo) => previo ?? { vez: 0, borrador });
     });
     return () => {
@@ -95,12 +107,19 @@ function Pasos({
   });
   const fotos = useAlbum(album);
   const { elegir, entradas } = useElegirFotos(album);
-  const { valores, categoriaElegida, campo, revisar, mostrar } = useValores(
-    inicial.valores,
-    inicial.categoriaElegida,
-    categorias,
-  );
-  const hayAlgo = fotos.length > 0 || Object.values(valores).some(Boolean);
+  const {
+    valores,
+    datos,
+    categoriaElegida,
+    campo,
+    preguntas,
+    faltanDatos,
+    pideDatos,
+    revisar,
+    mostrar,
+  } = useValores(inicial.valores, inicial.categoriaElegida, categorias);
+  const hayAlgo =
+    fotos.length > 0 || JSON.stringify(valores) !== JSON.stringify(VALORES_VACIOS);
   const [recuperado] = useState(hayAlgo);
   const [faltanFotos, setFaltanFotos] = useState(false);
   const [fallo, setFallo] = useState<{ mensaje: string; sinSesion?: boolean }>();
@@ -108,9 +127,20 @@ function Pasos({
   const titulo = useRef<HTMLHeadingElement>(null);
 
   // Cada paso es una dirección: el botón atrás del celular vuelve al paso anterior.
+  const pasos: (keyof typeof TITULOS)[] = pideDatos
+    ? ["fotos", "producto", "datos", "estado"]
+    : ["fotos", "producto", "estado"];
   const pedido = Number(useSearchParams().get("paso")) || 1;
-  const listoHasta = fotos.length === 0 ? 1 : valores.titulo && valores.precio ? 3 : 2;
-  const paso = Math.min(Math.max(pedido, 1), listoHasta);
+  const pendiente =
+    fotos.length === 0
+      ? "fotos"
+      : !valores.titulo || !valores.precio || !valores.categoria
+        ? "producto"
+        : faltanDatos
+          ? "datos"
+          : "estado";
+  const paso = Math.min(Math.max(pedido, 1), pasos.indexOf(pendiente) + 1);
+  const actual = pasos[paso - 1];
 
   // Guarda solo, para poder seguir otro día o después de quedarse sin internet.
   const terminado = useRef(false);
@@ -139,14 +169,18 @@ function Pasos({
   function alEnviar(evento: FormEvent) {
     evento.preventDefault();
     if (publicando) return;
-    if (paso === 1) {
-      setFaltanFotos(fotos.length === 0);
-      if (fotos.length) avanzar("?paso=2");
-    } else if (paso === 2) {
-      if (revisar(["titulo", "precio", "categoria"])) avanzar("?paso=3");
-    } else if (revisar(["estado", "detalle", "descripcion"])) {
-      void alPublicar();
-    }
+    const listo = {
+      fotos: () => {
+        setFaltanFotos(fotos.length === 0);
+        return fotos.length > 0;
+      },
+      producto: () => revisar(["titulo", "precio", "categoria"]),
+      datos: () => revisar(preguntas.map(({ atributo }) => atributo.id)),
+      estado: () => revisar(["estado", "detalle", "descripcion"]),
+    }[actual]();
+    if (!listo) return;
+    if (actual === "estado") void alPublicar();
+    else avanzar(`?paso=${paso + 1}`);
   }
 
   async function alPublicar() {
@@ -155,7 +189,7 @@ function Pasos({
     try {
       const nombres = await album.terminar();
       if (!nombres) throw new Error("fotos sin subir");
-      const resultado = await publicar({ ...valores, fotos: nombres } as Parameters<typeof publicar>[0]);
+      const resultado = await publicar({ ...datos, fotos: nombres } as Parameters<typeof publicar>[0]);
       if (resultado.ok) {
         toast.success("¡Listo! Ya está a la venta");
         // Juntos: así no se ve el primer paso vacío mientras abre la publicación.
@@ -177,19 +211,23 @@ function Pasos({
   return (
     <MarcoAsistente
       paso={paso}
+      total={pasos.length}
       atras={atras}
       salir={salir}
       alEnviar={alEnviar}
       boton={
         <Button type="submit" className="w-full" disabled={publicando}>
           {publicando && <Spinner />}
-          {paso < PASOS.length ? "Siguiente" : publicando ? "Publicando…" : "Publicar"}
+          {actual !== "estado" ? "Siguiente" : publicando ? "Publicando…" : "Publicar"}
         </Button>
       }
     >
       <h1 ref={titulo} tabIndex={-1} className="text-3xl font-extrabold outline-none">
-        {["Empieza por las fotos", "Cuenta qué es", "Último paso"][paso - 1]}
+        {TITULOS[actual]}
       </h1>
+      {actual === "datos" && (
+        <p className="mt-1.5 text-muted-foreground">Así te encuentra quien busca justo eso.</p>
+      )}
 
       {recuperado && paso === 1 && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-lg bg-secondary px-4 py-2">
@@ -209,7 +247,7 @@ function Pasos({
       )}
 
       <div className="mt-6 space-y-8">
-        {paso === 1 && (
+        {actual === "fotos" && (
           <CampoFotos
             album={album}
             elegir={elegir}
@@ -217,7 +255,7 @@ function Pasos({
           />
         )}
 
-        {paso === 2 && (
+        {actual === "producto" && (
           <>
             <CampoTitulo {...campo("titulo")} />
             <CampoPrecio {...campo("precio")} />
@@ -229,7 +267,10 @@ function Pasos({
           </>
         )}
 
-        {paso === 3 && (
+        {actual === "datos" &&
+          preguntas.map((pregunta) => <CampoAtributo key={pregunta.atributo.id} {...pregunta} />)}
+
+        {actual === "estado" && (
           <>
             <CampoEstado {...campo("estado")} />
             {valores.estado === "con-detalles" && (
@@ -256,7 +297,7 @@ function Pasos({
               Saldrá en <strong className="text-foreground">{distrito}</strong>, el distrito de tu
               perfil.{" "}
               <Link
-                href={`/perfil/editar?${new URLSearchParams({ volver: "/vender?paso=3" })}`}
+                href={`/perfil/editar?${new URLSearchParams({ volver: `/vender?paso=${paso}` })}`}
                 className="font-bold text-marca-texto underline underline-offset-4"
               >
                 Cambiar
@@ -267,7 +308,7 @@ function Pasos({
                 <p>{fallo.mensaje}</p>
                 {fallo.sinSesion && (
                   <a
-                    href={rutaEntrar({ volver: "/vender?paso=3", motivo: "vender" })}
+                    href={rutaEntrar({ volver: `/vender?paso=${paso}`, motivo: "vender" })}
                     className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
                   >
                     Entrar

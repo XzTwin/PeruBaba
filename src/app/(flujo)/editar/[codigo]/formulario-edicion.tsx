@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Aviso } from "@/components/aviso";
 import { CampoFotos, useAlbum, useElegirFotos } from "@/components/publicar/campo-fotos";
 import {
+  CampoAtributo,
   CampoCategoria,
   CampoDescripcion,
   CampoDetalle,
@@ -42,7 +43,11 @@ export function FormularioEdicion({
   const [album] = useState(() => new Album(usuarioId, iniciales));
   const fotos = useAlbum(album);
   const { elegir, entradas } = useElegirFotos(album);
-  const { valores, campo, revisar, mostrar } = useValores(valoresIniciales, true, categorias);
+  const { valores, datos, campo, preguntas, revisar, mostrar } = useValores(
+    valoresIniciales,
+    true,
+    categorias,
+  );
   const [fallo, setFallo] = useState<string>();
   const [guardando, setGuardando] = useState(false);
   const sinFotos = fotos.length === 0 ? "Agrega al menos una foto." : undefined;
@@ -50,7 +55,9 @@ export function FormularioEdicion({
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
     if (guardando) return;
-    if (!revisar(["titulo", "precio", "categoria", "estado", "detalle", "descripcion"])) return;
+    const deLaCategoria = preguntas.map(({ atributo }) => atributo.id);
+    const campos = ["titulo", "precio", "categoria", ...deLaCategoria, "estado", "detalle", "descripcion"];
+    if (!revisar(campos)) return;
     if (sinFotos) return window.scrollTo({ top: 0, behavior: "smooth" });
 
     setFallo(undefined);
@@ -59,7 +66,7 @@ export function FormularioEdicion({
       const nombres = await album.terminar();
       if (!nombres) throw new Error("fotos sin subir");
       const resultado = await editarPublicacion(codigo, {
-        ...valores,
+        ...datos,
         fotos: nombres,
       } as Parameters<typeof editarPublicacion>[1]);
       if (resultado.ok) {
@@ -84,6 +91,9 @@ export function FormularioEdicion({
         <CampoTitulo {...campo("titulo")} />
         <CampoPrecio {...campo("precio")} />
         <CampoCategoria {...campo("categoria")} categorias={categorias} sugerida={false} />
+        {preguntas.map((pregunta) => (
+          <CampoAtributo key={pregunta.atributo.id} {...pregunta} />
+        ))}
         <CampoEstado {...campo("estado")} />
         {valores.estado === "con-detalles" && <CampoDetalle {...campo("detalle")} />}
         <CampoDescripcion {...campo("descripcion")} />

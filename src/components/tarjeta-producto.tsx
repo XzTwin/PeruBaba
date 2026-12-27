@@ -18,7 +18,7 @@ export function TarjetaProducto({
   /** Para las que se ven sin deslizar: su foto se carga de inmediato. */
   primera?: boolean;
 }) {
-  const { titulo, centimos, distrito, estado, situacion, portada } = publicacion;
+  const { titulo, centimos, datos, distrito, estado, situacion, portada } = publicacion;
   const enVenta = situacion === "activa";
   return (
     <article className="relative">
@@ -51,7 +51,7 @@ export function TarjetaProducto({
       </Titulo>
       <p className="mt-1 text-sm leading-snug text-muted-foreground">
         <span className="block truncate">{distrito}</span>
-        <span className="block">{buscarEstado(estado).nombre}</span>
+        <span className="block">{[...datos, buscarEstado(estado).nombre].join(" · ")}</span>
       </p>
     </article>
   );

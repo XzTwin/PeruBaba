@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { revisarAtributos } from "./atributos";
+import type { Categoria } from "./categorias";
 import { IDS_ESTADO } from "./estados";
 import { leerPrecio } from "./formato";
 import { MAX_FOTOS, NOMBRE_DE_FOTO } from "./fotos";
@@ -61,6 +63,7 @@ export const esquemaPublicacion = z
       return centimos ?? 0;
     }),
     categoria: z.string("Elige una categoría.").regex(/^[a-z-]{1,40}$/, "Elige una categoría."),
+    atributos: z.record(z.string(), z.array(z.string())).default({}),
     estado: z.enum(IDS_ESTADO, "Elige en qué estado está."),
     detalle: enUnaLinea.pipe(z.string().max(LARGO_DETALLE, `Usa ${LARGO_DETALLE} letras como máximo.`)),
     descripcion: enParrafos.pipe(
@@ -78,7 +81,25 @@ export const esquemaPublicacion = z
   });
 
 export type DatosPublicacion = z.input<typeof esquemaPublicacion>;
-export type ErroresPublicacion = Partial<Record<keyof DatosPublicacion, string>>;
+/** Por campo. Los datos que pide cada categoría usan su id: "talla", "marca". */
+export type ErroresPublicacion = Record<string, string | undefined>;
+
+/** Revisa lo de siempre y lo que pide la categoría, y junta los errores. */
+export function revisarPublicacion(
+  datos: Partial<Record<keyof DatosPublicacion, unknown>>,
+  categorias: Categoria[],
+) {
+  const comun = esquemaPublicacion.safeParse(datos);
+  const categoria = categorias.find(({ id }) => id === datos.categoria);
+  const elegidos = esquemaPublicacion.shape.atributos.safeParse(datos.atributos).data ?? {};
+  const { valores, errores } = revisarAtributos(categoria?.atributos ?? [], elegidos);
+  if (!categoria) errores.categoria = "Elige una categoría.";
+
+  if (comun.success && Object.keys(errores).length === 0) {
+    return { datos: { ...comun.data, atributos: valores } };
+  }
+  return { errores: { ...(comun.error && erroresPorCampo(comun.error)), ...errores } };
+}
 
 /** Primer error de cada campo, listo para mostrar. */
 export function erroresPorCampo(error: z.ZodError): Record<string, string | undefined> {

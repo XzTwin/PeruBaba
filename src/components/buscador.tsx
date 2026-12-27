@@ -8,9 +8,14 @@ import { Input } from "@/components/ui/input";
 /** Es un formulario común: busca aunque la página no haya terminado de cargar. */
 export function Buscador({
   texto,
+  etiqueta = "¿Qué estás buscando?",
+  ejemplo = etiqueta,
   conservar = {},
 }: {
   texto?: string;
+  etiqueta?: string;
+  /** Lo que se lee dentro del recuadro vacío. */
+  ejemplo?: string;
   /** Lo que no se pierde al buscar otra cosa. */
   conservar?: Record<string, string | undefined>;
 }) {
@@ -25,8 +30,8 @@ export function Buscador({
       <Input
         type="search"
         name="q"
-        aria-label="¿Qué estás buscando?"
-        placeholder="¿Qué estás buscando?"
+        aria-label={etiqueta}
+        placeholder={ejemplo}
         defaultValue={texto}
         maxLength={100}
         enterKeyHint="search"

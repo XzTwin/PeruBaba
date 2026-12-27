@@ -13,7 +13,7 @@ import { FotoPerfil } from "./foto-perfil";
 import { Logo } from "./logo";
 
 const enlace =
-  "hidden h-11 items-center rounded-full px-4 font-semibold hover:bg-secondary md:flex";
+  "hidden h-11 items-center rounded-full px-4 font-semibold whitespace-nowrap hover:bg-secondary md:flex";
 
 export function Cabecera() {
   return (
@@ -24,6 +24,9 @@ export function Cabecera() {
         </Link>
         <Link href="/buscar" className={enlace}>
           Buscar
+        </Link>
+        <Link href="/ropa" className={cn(enlace, "md:max-lg:hidden")}>
+          Ropa y moda
         </Link>
         <Link href="/favoritos" className={enlace}>
           Favoritos

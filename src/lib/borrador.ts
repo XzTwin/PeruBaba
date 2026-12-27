@@ -1,10 +1,13 @@
 import type { FotoGuardada } from "./album";
+import type { Elegidos } from "./atributos";
 import type { Estado } from "./estados";
 
 export type Valores = {
   titulo: string;
   precio: string;
   categoria: string | null;
+  /** Solo lo elegido a mano. Lo demás se completa con el título. */
+  atributos: Elegidos;
   estado: Estado | null;
   detalle: string;
   descripcion: string;

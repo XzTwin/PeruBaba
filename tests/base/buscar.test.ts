@@ -9,6 +9,8 @@ let visitante: Cliente;
 let lince: string;
 let ancon: string;
 
+const CASACA = { genero: ["mujer"], tipo: ["casacas"], talla: ["m"] };
+
 type Filtros = NonNullable<Parameters<Cliente["rpc"]>[1]>;
 
 async function buscar(filtros: Filtros = {}) {
@@ -41,6 +43,7 @@ beforeAll(async () => {
           categoria_id,
           estado,
           descripcion,
+          atributos: categoria_id === "ropa" ? CASACA : {},
           detalle: estado === "con-detalles" ? "Tiene una raya" : undefined,
           fotos: [nombreDeFoto()],
         })

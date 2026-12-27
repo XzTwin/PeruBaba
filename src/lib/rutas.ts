@@ -1,3 +1,5 @@
+import { enPalabras } from "./palabras";
+
 const ORIGEN_FICTICIO = "http://interna.invalid";
 const PANTALLAS_DE_ENTRADA = /^\/(entrar|bienvenida|auth)(\/|$)/;
 
@@ -51,13 +53,7 @@ export const rutaPerfilPublico = (codigo: string) => `/u/${codigo}`;
  * está para que se entienda el enlace, y puede cambiar sin romperlo.
  */
 export function rutaPublicacion({ codigo, titulo }: { codigo: string; titulo: string }) {
-  const texto = titulo
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .slice(0, 50)
-    .replace(/^-|-$/g, "");
+  const texto = enPalabras(titulo).join("-").slice(0, 50).replace(/-$/, "");
   return `/p/${texto && `${texto}-`}${codigo}`;
 }
 

@@ -44,8 +44,9 @@ test("publica en tres pasos y queda a la venta", async ({ page, request }) => {
   await expect(page).toHaveURL(/\/p\/bicicleta-de-paseo-celeste-\w{8}$/);
   await expect(page.getByText("¡Listo! Ya está a la venta")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bicicleta de paseo celeste");
-  await expect(page.getByText("Un rayón en el marco.")).toBeVisible();
-  await expect(page.getByText("Va con candado.")).toBeVisible();
+  const ficha = page.getByRole("article");
+  await expect(ficha.getByText("Un rayón en el marco.")).toBeVisible();
+  await expect(ficha.getByText("Va con candado.")).toBeVisible();
   await expect(page.getByText("Barranco · Publicado hoy")).toBeVisible();
 
   // La foto sube liviana y sin decir dónde vive quien la tomó.
@@ -215,7 +216,7 @@ test("sin internet no pierde nada y publica cuando vuelve", async ({ page, conte
   await elegirFotos(page, 1);
   await expect(page.getByRole("button", { name: "No subió. Reintentar" })).toBeVisible();
   await siguiente(page);
-  await page.getByLabel("¿Qué vendes?").fill("Mochila escolar azul");
+  await page.getByLabel("¿Qué vendes?").fill("Lámpara azul");
   await page.getByLabel("¿Cuánto pides?").fill("35");
   await siguiente(page);
   await page.getByText("Buen estado").click();
@@ -224,7 +225,7 @@ test("sin internet no pierde nada y publica cuando vuelve", async ({ page, conte
 
   await context.setOffline(false);
   await page.getByRole("button", { name: "Publicar" }).click();
-  await expect(page).toHaveURL(/\/p\/mochila-escolar-azul-\w{8}$/);
+  await expect(page).toHaveURL(/\/p\/lampara-azul-\w{8}$/);
 });
 
 test("al cambiar de distrito desde el último paso, vuelve a donde estaba", async ({ page }) => {

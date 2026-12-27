@@ -5,11 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export const PASOS = ["Fotos", "Qué es y cuánto pides", "Cómo está"] as const;
-
 /** Avance arriba, contenido al medio y el botón siempre al alcance del pulgar. */
 export function MarcoAsistente({
   paso,
+  total = 3,
   atras,
   salir,
   boton,
@@ -17,6 +16,7 @@ export function MarcoAsistente({
   children,
 }: {
   paso: number;
+  total?: number;
   atras?: () => void;
   salir?: () => void;
   boton?: ReactNode;
@@ -36,7 +36,7 @@ export function MarcoAsistente({
             <ArrowLeftIcon aria-hidden weight="bold" className="size-6" />
           </button>
           <p className="flex-1 pl-1 font-semibold">
-            Paso {paso} de {PASOS.length}
+            Paso {paso} de {total}
           </p>
           <Button
             type="button"
@@ -50,9 +50,9 @@ export function MarcoAsistente({
           </Button>
         </div>
         <div aria-hidden className="flex gap-1.5">
-          {PASOS.map((nombre, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <span
-              key={nombre}
+              key={i}
               className={cn(
                 "h-1.5 flex-1 rounded-full transition-colors duration-300",
                 i < paso ? "bg-primary" : "bg-border",

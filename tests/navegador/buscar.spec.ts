@@ -53,7 +53,7 @@ test("los filtros se suman, quedan en la dirección y se quitan", async ({ page 
   await expect(titulos(page).first()).toBeVisible();
 
   await filtrar(page, celular, async (filtros) => {
-    await filtros.getByText("Muebles", { exact: true }).click();
+    await filtros.getByLabel("Categoría").selectOption({ label: "Muebles" });
     if (!celular) await expect(page).toHaveURL("/buscar?categoria=muebles");
     await filtros.getByLabel("Precio Hasta").fill("250");
     await filtros.getByLabel("Precio Hasta").blur();

@@ -58,6 +58,7 @@ describe("enlace de una publicación", () => {
   it.each([
     ["Lámpara de mesa azul", "/p/lampara-de-mesa-azul-7f3k9m2q"],
     ["  ¡Ñandú! 100% nuevo  ", "/p/nandu-100-nuevo-7f3k9m2q"],
+    ["Jean Levi's, talla 32", "/p/jean-levis-talla-32-7f3k9m2q"],
     ["🔥🔥🔥", "/p/7f3k9m2q"],
   ])("«%s» → %s, y el código se recupera", (titulo, ruta) => {
     expect(rutaPublicacion({ codigo: "7f3k9m2q", titulo })).toBe(ruta);

@@ -1,12 +1,15 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
 
+import { OpcionesAtributo } from "@/components/opciones-atributo";
 import { OpcionesDistrito } from "@/components/opciones-distrito";
+import { Pastilla } from "@/components/pastilla";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
+import { opcionesPara, soloValidos } from "@/lib/atributos";
 import { rutaBuscar, type Filtros } from "@/lib/busqueda";
 import type { Categoria } from "@/lib/categorias";
 import type { Distrito } from "@/lib/datos/distritos";
@@ -14,6 +17,7 @@ import { ESTADOS } from "@/lib/estados";
 
 const SIN_NADA: Partial<Filtros> = {
   categoria: undefined,
+  atributos: {},
   estados: [],
   distrito: undefined,
   cercanos: false,
@@ -28,6 +32,7 @@ export function FormularioFiltros({
   alAplicar,
   alInstante = false,
   cargando = false,
+  abrirEn,
 }: {
   filtros: Filtros;
   categorias: Categoria[];
@@ -36,6 +41,8 @@ export function FormularioFiltros({
   /** En computadora no hay botón: cada cambio se ve al momento. */
   alInstante?: boolean;
   cargando?: boolean;
+  /** El dato que se vino a elegir: se abre a esa altura. */
+  abrirEn?: string;
 }) {
   const id = useId();
   const [valores, setValores] = useState(filtros);
@@ -52,6 +59,8 @@ export function FormularioFiltros({
     setValores(nuevos);
     if (alInstante) alAplicar(nuevos);
   }
+
+  const pedidos = categorias.find(({ id: suyo }) => suyo === valores.categoria)?.atributos ?? [];
 
   function campoPrecio(clave: "min" | "max", nombre: string) {
     return (
@@ -92,20 +101,48 @@ export function FormularioFiltros({
     >
       <div className={alInstante ? "space-y-7" : "-mx-5 space-y-7 overflow-y-auto px-5 pt-3 pb-6"}>
         <Grupo titulo="Categoría">
-          <div className="flex flex-wrap gap-2">
-            {[{ id: undefined, nombre: "Todas" }, ...categorias].map((categoria) => (
-              <Pastilla
-                key={categoria.nombre}
-                tipo="radio"
-                grupo={`${id}-categoria`}
-                marcada={valores.categoria === categoria.id}
-                alMarcar={() => cambiar({ categoria: categoria.id })}
-              >
+          <NativeSelect
+            aria-label="Categoría"
+            value={valores.categoria ?? ""}
+            onChange={({ target: { value } }) =>
+              cambiar({ categoria: value || undefined, atributos: {} })
+            }
+            className="h-12 text-base"
+          >
+            <option value="">Todas</option>
+            {categorias.map((categoria) => (
+              <option key={categoria.id} value={categoria.id}>
                 {categoria.nombre}
-              </Pastilla>
+              </option>
             ))}
-          </div>
+          </NativeSelect>
         </Grupo>
+
+        {pedidos.map((atributo) => {
+          const opciones = opcionesPara(atributo, pedidos, valores.atributos);
+          if (opciones.length === 0) return null;
+          return (
+            <Grupo key={atributo.id} titulo={atributo.nombre} aLaVista={abrirEn === atributo.id}>
+              <OpcionesAtributo
+                nombre={`${id}-${atributo.id}`}
+                aria-label={atributo.nombre}
+                opciones={opciones}
+                elegidas={valores.atributos[atributo.id] ?? []}
+                alCambiar={(elegidas) =>
+                  cambiar({
+                    atributos: soloValidos(pedidos, {
+                      ...valores.atributos,
+                      [atributo.id]: elegidas,
+                    }),
+                  })
+                }
+                varias
+                vacio="Cualquiera"
+                className="h-12 text-base"
+              />
+            </Grupo>
+          );
+        })}
 
         <Grupo titulo="Precio">
           <div className="grid grid-cols-2 gap-2.5">
@@ -185,38 +222,23 @@ export function FormularioFiltros({
   );
 }
 
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Grupo({
+  titulo,
+  aLaVista = false,
+  children,
+}: {
+  titulo: string;
+  aLaVista?: boolean;
+  children: ReactNode;
+}) {
+  const grupo = useRef<HTMLFieldSetElement>(null);
+  const alAbrir = useEffectEvent(() => aLaVista && grupo.current?.scrollIntoView());
+  useEffect(() => void alAbrir(), []);
+
   return (
-    <fieldset>
+    <fieldset ref={grupo} className="scroll-mt-3">
       <legend className="mb-2.5 font-heading text-lg font-bold">{titulo}</legend>
       {children}
     </fieldset>
-  );
-}
-
-function Pastilla({
-  tipo,
-  grupo,
-  marcada,
-  alMarcar,
-  children,
-}: {
-  tipo: "radio" | "checkbox";
-  grupo?: string;
-  marcada: boolean;
-  alMarcar: (marcada: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className="relative flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-input px-4 transition-colors hover:border-foreground has-checked:border-primary has-checked:bg-accent has-checked:font-bold has-checked:text-accent-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
-      <input
-        type={tipo}
-        name={grupo}
-        checked={marcada}
-        onChange={(evento) => alMarcar(evento.target.checked)}
-        className="sr-only"
-      />
-      {children}
-    </label>
   );
 }

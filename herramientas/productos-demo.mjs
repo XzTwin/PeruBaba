@@ -34,6 +34,7 @@ const PRODUCTOS = [
   },
   {
     de: "carla", titulo: "Zapatillas de lona azules, talla 39", soles: 65, categoria: "ropa", estado: "como-nuevo", horas: 2,
+    atributos: { genero: ["mujer"], tipo: ["zapatillas"], talla: ["calzado-39"], marca: ["converse"] },
     descripcion: "Las usé tres veces. Me quedan chicas.",
     dibujo: "zapatillas", colores: ["#35608a"], pared: ROSADO, tomas: [0, 2, 1],
   },
@@ -64,6 +65,7 @@ const PRODUCTOS = [
   },
   {
     de: "carla", titulo: "Casaca de jean, talla M", soles: 70, categoria: "ropa", estado: "buen-estado", horas: 8,
+    atributos: { genero: ["mujer"], tipo: ["casacas"], talla: ["m"] },
     descripcion: "Corte recto. Le queda bien a una M o a una L. Sin manchas.",
     dibujo: "casaca",
   },
@@ -98,6 +100,7 @@ const PRODUCTOS = [
   },
   {
     de: "fiorella", titulo: "Vestido con lunares, talla S", soles: 45, categoria: "ropa", estado: "como-nuevo", horas: 16,
+    atributos: { genero: ["mujer"], tipo: ["vestidos"], talla: ["s"] },
     descripcion: "Fresco y con vuelo. Lo usé en un cumpleaños.",
     dibujo: "vestido", colores: ["#b8405e"], fondo: "tela", pared: LILA,
   },
@@ -144,6 +147,7 @@ const PRODUCTOS = [
   },
   {
     de: "carla", titulo: "Mochila verde para laptop", soles: 55, categoria: "ropa", estado: "buen-estado", horas: 34,
+    atributos: { genero: ["mujer", "hombre"], tipo: ["carteras"], marca: ["totto"] },
     descripcion: "Entra una laptop de 15 pulgadas. Los cierres corren bien.",
     dibujo: "mochila", colores: ["#3f6f5f", "#26463c"], pared: ARENA,
   },
@@ -160,6 +164,7 @@ const PRODUCTOS = [
   },
   {
     de: "fiorella", titulo: "Vestido de fiesta azul, talla M", soles: 120, categoria: "ropa", estado: "nuevo", horas: 48,
+    atributos: { genero: ["mujer"], tipo: ["vestidos"], talla: ["m"], marca: ["mango"] },
     descripcion: "Todavía tiene la etiqueta. Al final no hubo fiesta.",
     dibujo: "vestido", colores: ["#2f4a78"], fondo: "tela", pared: ARENA,
   },
@@ -205,6 +210,7 @@ const PRODUCTOS = [
   },
   {
     de: "yesenia", titulo: "Mochila escolar morada", soles: 35, categoria: "ropa", estado: "buen-estado", horas: 90,
+    atributos: { genero: ["nina"], tipo: ["carteras"] },
     dibujo: "mochila", colores: ["#6b4a86", "#46305c"], pared: ROSADO, tomas: [0],
   },
   {
@@ -245,6 +251,89 @@ const PRODUCTOS = [
     detalle: "No enciende. La pantalla y el teclado están bien.",
     dibujo: "laptop", colores: ["#6b6f76"], fondo: "mesa", pared: ARENA, medida: ECHADA, tomas: [0], pausada: true,
   },
+  {
+    de: "carla", titulo: "Polo básico blanco, talla M", soles: 25, categoria: "ropa", estado: "nuevo", horas: 13,
+    atributos: { genero: ["mujer", "hombre"], tipo: ["polos"], talla: ["m"], marca: ["topitop"] },
+    descripcion: "De algodón. Tengo tres iguales, el precio es por uno.",
+    dibujo: "polo", colores: ["#f7f4ef"], fondo: "tela", pared: CELESTE,
+  },
+  {
+    de: "diego", titulo: "Jean Levi's azul, talla 32", soles: 110, categoria: "ropa", estado: "buen-estado", horas: 17,
+    atributos: { genero: ["hombre"], tipo: ["pantalones"], talla: ["num-32"], marca: ["levis"] },
+    descripcion: "Corte recto. Subí de talla y ya no me cierra.",
+    dibujo: "jean", colores: ["#3f628c"], fondo: "tela", pared: ARENA,
+  },
+  {
+    de: "ana", titulo: "Botines de cuero marrones, talla 37", soles: 95, categoria: "ropa", estado: "buen-estado", horas: 19,
+    atributos: { genero: ["mujer"], tipo: ["botas"], talla: ["calzado-37"], marca: ["platanitos"] },
+    descripcion: "Taco bajo, cómodos para caminar. Les cambié la suela en agosto.",
+    dibujo: "botin", colores: ["#8a5233"], pared: CREMA,
+  },
+  {
+    de: "yesenia", titulo: "Vestido de niña con flores, talla 6", soles: 30, categoria: "ropa", estado: "como-nuevo", horas: 21,
+    atributos: { genero: ["nina"], tipo: ["vestidos"], talla: ["edad-6"] },
+    descripcion: "Mi hija creció y solo se lo puso dos veces.",
+    dibujo: "vestido", colores: ["#d98aa0"], fondo: "tela", pared: CREMA,
+  },
+  {
+    de: "diego", titulo: "Polera gris con capucha, talla L", soles: 60, categoria: "ropa", estado: "buen-estado", horas: 23,
+    atributos: { genero: ["hombre"], tipo: ["poleras"], talla: ["l"], marca: ["adidas"] },
+    descripcion: "Abriga bien. Sin bolitas ni manchas.",
+    dibujo: "polera", colores: ["#8b9097"], fondo: "tela", pared: LILA,
+  },
+  {
+    de: "rosa", titulo: "Cartera de cuero marrón", soles: 120, categoria: "ropa", estado: "como-nuevo", horas: 25,
+    atributos: { genero: ["mujer"], tipo: ["carteras"], marca: ["renzo-costa"] },
+    descripcion: "Cuero de verdad. Tiene tres divisiones y un bolsillo con cierre.",
+    dibujo: "cartera", colores: ["#9a5d34", "#6f3f20"], fondo: "mesa", pared: CELESTE,
+  },
+  {
+    de: "rosa", titulo: "Enterizo de bebé con osito, 3 a 6 meses", soles: 18, categoria: "ropa", estado: "como-nuevo", horas: 29,
+    atributos: { genero: ["bebe"], tipo: ["vestidos"], talla: ["meses-3-6"], marca: ["carters"] },
+    descripcion: "De algodón, con broches. Lavado y listo para usar.",
+    dibujo: "enterizo", colores: ["#f3ead9", "#c98a5e"], fondo: "tela", pared: CELESTE,
+  },
+  {
+    de: "luis", titulo: "Cortaviento rojo con negro, talla XL", soles: 130, categoria: "ropa", estado: "como-nuevo", horas: 31,
+    atributos: { genero: ["hombre"], tipo: ["casacas"], talla: ["xl"], marca: ["columbia"] },
+    descripcion: "No pasa el agua. Lo compré para un viaje a Huaraz.",
+    dibujo: "cortaviento", colores: ["#b3261e", "#2b2d31"], pared: CREMA,
+  },
+  {
+    de: "fiorella", titulo: "Tacos negros, talla 36", soles: 45, categoria: "ropa", estado: "como-nuevo", horas: 36,
+    atributos: { genero: ["mujer"], tipo: ["zapatos"], talla: ["calzado-36"] },
+    descripcion: "Los usé una noche. El taco mide 7 cm.",
+    dibujo: "taco", colores: ["#26242a"], pared: ROSADO,
+  },
+  {
+    de: "yesenia", titulo: "Zapatillas rojas de niño, talla 28", soles: 35, categoria: "ropa", estado: "buen-estado", horas: 38,
+    atributos: { genero: ["nino"], tipo: ["zapatillas"], talla: ["calzado-28"], marca: ["puma"] },
+    descripcion: "Les queda bastante uso. Los pasadores son nuevos.",
+    dibujo: "zapatillas", colores: ["#b3261e"], pared: CELESTE,
+  },
+  {
+    de: "rosa", titulo: "Chompa de alpaca, talla M", soles: 85, categoria: "ropa", estado: "buen-estado", horas: 42,
+    atributos: { genero: ["mujer"], tipo: ["poleras"], talla: ["m"] },
+    descripcion: "Tejida a mano en Puno. Abriga mucho y no pica.",
+    dibujo: "chompa", colores: ["#a8483c", "#e8c583"], fondo: "tela", pared: CREMA,
+  },
+  {
+    de: "jose", titulo: "Camisa celeste de vestir, talla L", soles: 40, categoria: "ropa", estado: "buen-estado", horas: 46,
+    atributos: { genero: ["hombre"], tipo: ["camisas"], talla: ["l"], marca: ["john-holden"] },
+    descripcion: "La usaba para la oficina. Va planchada.",
+    dibujo: "camisa", colores: ["#9fc0dc"], pared: LILA,
+  },
+  {
+    de: "carla", titulo: "Falda verde con pliegues, talla S", soles: 35, categoria: "ropa", estado: "con-detalles", horas: 52,
+    atributos: { genero: ["mujer"], tipo: ["shorts"], talla: ["s"], marca: ["zara"] },
+    detalle: "Le falta el broche de la cintura. El cierre funciona bien.",
+    dibujo: "falda", colores: ["#3f6f5f"], fondo: "tela", pared: ROSADO, tomas: [0],
+  },
+  {
+    de: "diego", titulo: "Gorra negra ajustable", soles: 20, categoria: "ropa", estado: "como-nuevo", horas: 58,
+    atributos: { genero: ["mujer", "hombre"], tipo: ["accesorios"], marca: ["dunkelvolk"] },
+    dibujo: "gorra", colores: ["#2f3238"], fondo: "mesa", pared: ARENA, medida: ECHADA, tomas: [0],
+  },
 ];
 
 const sinFondo = { colores: [], fondo: "madera", pared: ARENA };
@@ -273,16 +362,17 @@ export async function sembrarProductos(sql) {
   for (const fila of filas) {
     await sql(
       `insert into public.publicaciones (
-         codigo, vendedor_id, titulo, descripcion, precio_centimos, categoria_id, estado, detalle,
-         fotos, situacion, publicada_en, vendida_en
+         codigo, vendedor_id, titulo, descripcion, precio_centimos, categoria_id, atributos, estado,
+         detalle, fotos, situacion, publicada_en, vendida_en
        ) values (
-         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-         now() - make_interval(hours => $11), now() - make_interval(hours => $12)
+         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+         now() - make_interval(hours => $12), now() - make_interval(hours => $13)
        )`,
       [
         `dem2${fila.numero.replace(/0/g, "a").replace(/1/g, "b")}x`,
-        fila.vendedor, fila.titulo, fila.descripcion ?? null, fila.soles * 100, fila.categoria, fila.estado,
-        fila.detalle ?? null, fila.nombres, fila.situacion, fila.horas, fila.vendidaHace ?? null,
+        fila.vendedor, fila.titulo, fila.descripcion ?? null, fila.soles * 100, fila.categoria,
+        fila.atributos ?? {}, fila.estado, fila.detalle ?? null, fila.nombres, fila.situacion,
+        fila.horas, fila.vendidaHace ?? null,
       ],
     );
   }

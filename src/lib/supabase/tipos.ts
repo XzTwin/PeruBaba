@@ -125,6 +125,103 @@ export type Database = {
         };
         Relationships: [];
       };
+      atributos: {
+        Row: {
+          categoria_id: string;
+          id: string;
+          nombre: string;
+          pregunta: string;
+          ayuda: string | null;
+          falta: string | null;
+          varias: boolean;
+          libre: boolean;
+          en_tarjeta: boolean;
+          orden: number;
+        };
+        Insert: {
+          categoria_id: string;
+          id: string;
+          nombre: string;
+          pregunta: string;
+          ayuda?: string | null;
+          falta?: string | null;
+          varias?: boolean;
+          libre?: boolean;
+          en_tarjeta?: boolean;
+          orden: number;
+        };
+        Update: {
+          categoria_id?: string;
+          id?: string;
+          nombre?: string;
+          pregunta?: string;
+          ayuda?: string | null;
+          falta?: string | null;
+          varias?: boolean;
+          libre?: boolean;
+          en_tarjeta?: boolean;
+          orden?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "atributos_categoria_id_fkey";
+            columns: ["categoria_id"];
+            isOneToOne: false;
+            referencedRelation: "categorias";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      opciones: {
+        Row: {
+          categoria_id: string;
+          atributo_id: string;
+          id: string;
+          nombre: string;
+          frase: string | null;
+          icono: string | null;
+          palabras: string[];
+          busqueda: string | null;
+          grupos: string[] | null;
+          muestra: string[] | null;
+          orden: number;
+        };
+        Insert: {
+          categoria_id: string;
+          atributo_id: string;
+          id: string;
+          nombre: string;
+          frase?: string | null;
+          icono?: string | null;
+          palabras?: string[];
+          busqueda?: string | null;
+          grupos?: string[] | null;
+          muestra?: string[] | null;
+          orden: number;
+        };
+        Update: {
+          categoria_id?: string;
+          atributo_id?: string;
+          id?: string;
+          nombre?: string;
+          frase?: string | null;
+          icono?: string | null;
+          palabras?: string[];
+          busqueda?: string | null;
+          grupos?: string[] | null;
+          muestra?: string[] | null;
+          orden?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "opciones_categoria_id_atributo_id_fkey";
+            columns: ["categoria_id", "atributo_id"];
+            isOneToOne: false;
+            referencedRelation: "atributos";
+            referencedColumns: ["categoria_id", "id"];
+          },
+        ];
+      };
       publicaciones: {
         Row: {
           id: string;
@@ -142,8 +239,10 @@ export type Database = {
           publicada_en: string;
           vendida_en: string | null;
           actualizado_en: string;
+          atributos: Record<string, string[]>;
           clave_titulo: string;
           clave_descripcion: string;
+          clave_atributos: string;
         };
         Insert: {
           id?: string;
@@ -154,6 +253,7 @@ export type Database = {
           precio_centimos: number;
           moneda?: string;
           categoria_id: string;
+          atributos?: Record<string, string[]>;
           estado: string;
           detalle?: string | null;
           fotos: string[];
@@ -171,6 +271,7 @@ export type Database = {
           precio_centimos?: number;
           moneda?: string;
           categoria_id?: string;
+          atributos?: Record<string, string[]>;
           estado?: string;
           detalle?: string | null;
           fotos?: string[];
@@ -240,6 +341,7 @@ export type Database = {
         Args: {
           p_texto?: string;
           p_categoria?: string;
+          p_atributos?: Record<string, string[]>;
           p_estados?: string[];
           p_distrito?: string;
           p_precio_min?: number;
@@ -252,6 +354,8 @@ export type Database = {
           codigo: string;
           titulo: string;
           precio_centimos: number;
+          categoria_id: string;
+          atributos: Record<string, string[]>;
           estado: string;
           situacion: string;
           fotos: string[];
@@ -261,6 +365,10 @@ export type Database = {
           parcial: boolean;
           total: number;
         }[];
+      };
+      opciones_en_venta: {
+        Args: Record<never, never>;
+        Returns: { categoria_id: string; atributo_id: string; opcion_id: string; total: number }[];
       };
     };
     Enums: { [_ in never]: never };

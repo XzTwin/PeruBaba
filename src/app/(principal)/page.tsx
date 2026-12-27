@@ -1,18 +1,19 @@
-import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react/dist/ssr";
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 
 import { Aviso } from "@/components/aviso";
 import { Buscador } from "@/components/buscador";
-import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
+import { Cuadricula } from "@/components/cuadricula";
 import { IconoCategoria } from "@/components/icono-categoria";
 import { OpcionesDistrito } from "@/components/opciones-distrito";
+import { Seccion, SeccionCargando } from "@/components/seccion";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { elegirDistrito } from "@/lib/acciones/distrito";
-import { rutaBuscar, SIN_FILTROS } from "@/lib/busqueda";
+import { rutaBuscar, rutaCategoria, SIN_FILTROS } from "@/lib/busqueda";
 import { obtenerCategorias } from "@/lib/datos/categorias";
 import { obtenerDistritos } from "@/lib/datos/distritos";
 import { buscarPublicaciones } from "@/lib/datos/publicaciones";
@@ -82,48 +83,6 @@ export default function Inicio() {
   );
 }
 
-function Seccion({
-  titulo,
-  bajada,
-  verTodo,
-  children,
-}: {
-  titulo: string;
-  bajada?: ReactNode;
-  verTodo?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="contenedor mt-9 md:mt-12">
-      <div className="mb-4 md:mb-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-2xl leading-tight font-extrabold md:text-3xl">{titulo}</h2>
-          {verTodo && (
-            <Link
-              href={verTodo}
-              aria-label={`Ver todo: ${titulo}`}
-              className="-my-2 flex min-h-11 shrink-0 items-center gap-1 font-heading font-bold text-marca-texto"
-            >
-              Ver todo
-              <CaretRightIcon aria-hidden weight="bold" className="size-4" />
-            </Link>
-          )}
-        </div>
-        {bajada}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function SeccionCargando({ titulo, cantidad }: { titulo: string; cantidad: number }) {
-  return (
-    <Seccion titulo={titulo}>
-      <CuadriculaCargando cantidad={cantidad} />
-    </Seccion>
-  );
-}
-
 async function Categorias() {
   // Sin esto, compilar la web necesitaría la base encendida.
   await connection();
@@ -135,11 +94,11 @@ async function Categorias() {
         {categorias.map(({ id, nombre, icono }) => (
           <li key={id} className="w-22 shrink-0 md:w-auto">
             <Link
-              href={rutaBuscar({ categoria: id })}
+              href={rutaCategoria(id)}
               className="group flex h-full flex-col items-center gap-2 rounded-lg px-0.5 py-1.5 text-center text-sm leading-tight font-semibold"
             >
-              <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-marca-texto transition-colors group-hover:bg-accent md:size-20">
-                <IconoCategoria trazo={icono} className="md:size-10" />
+              <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-marca-texto transition-colors group-hover:bg-accent lg:size-20">
+                <IconoCategoria trazo={icono} className="lg:size-10" />
               </span>
               {nombre}
             </Link>

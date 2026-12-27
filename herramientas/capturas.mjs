@@ -44,13 +44,20 @@ async function vender(pagina) {
   await pagina.waitForFunction(() => !document.querySelector("[role=status][aria-label*=foto]"));
 }
 
-async function bienvenida(pagina) {
-  await entrar(pagina, `marisol-${Date.now()}@demo.test`);
-  await pagina.getByLabel("Tu nombre").fill("Marisol Rojas");
-  await pagina.getByLabel("Tu distrito").selectOption({ label: "Lince" });
-  await pagina.evaluate(() => document.activeElement?.blur());
+async function datos(pagina) {
+  await entrar(pagina, "ana@demo.test");
+  await pagina.goto("/vender");
+  await pagina
+    .getByLabel("Elegir fotos del producto")
+    .setInputFiles(await fotosDeBicicleta(1, 800, 800));
+  await pagina.getByRole("button", { name: "Siguiente" }).click();
+  await pagina.getByLabel("¿Qué vendes?").fill("Casaca de niña, talla 8");
+  await pagina.getByLabel("¿Cuánto pides?").fill("40");
+  await pagina.getByRole("button", { name: "Siguiente" }).click();
+  await pagina.getByRole("heading", { name: "Unos datos más" }).waitFor();
 }
 
+const ropa = (pagina) => pagina.goto("/ropa");
 const buscar = (pagina) => pagina.goto("/buscar?q=bentilador");
 const ficha = (pagina) => pagina.goto("/p/x-dem2aa3x");
 const codigo = (pagina) => pedirCodigo(pagina, "rosa@demo.test");
@@ -58,7 +65,7 @@ const codigo = (pagina) => pedirCodigo(pagina, "rosa@demo.test");
 const inicioGrande = await capturar(ESCRITORIO, inicio);
 const chicas = Object.fromEntries(
   await Promise.all(
-    Object.entries({ inicio, vender, buscar, ficha, codigo, bienvenida }).map(
+    Object.entries({ vender, buscar, ficha, ropa, datos, codigo }).map(
       async ([nombre, preparar]) => [nombre, await capturar(CELULAR, preparar)],
     ),
   ),

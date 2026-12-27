@@ -12,7 +12,10 @@ import { ResumenResenas } from "@/components/resumen-resenas";
 import { SelloVerificado } from "@/components/sello-verificado";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { rutaBuscar } from "@/lib/busqueda";
+import { datosDeTarjeta, describirDatos, nombresDe } from "@/lib/atributos";
+import { rutaParecidas } from "@/lib/busqueda";
+import { atributoTipo } from "@/lib/categorias";
+import { obtenerCategorias } from "@/lib/datos/categorias";
 import { urlFotoPerfil } from "@/lib/datos/perfiles";
 import {
   esFavorita,
@@ -39,16 +42,21 @@ const buscar = cache(async (enlace: string) => {
   return codigo && ((await obtenerPublicacion(codigo)) ?? (await obtenerMiPublicacion(codigo)));
 });
 
+const obtenerCategoriaDe = async ({ categoria }: Publicacion) =>
+  (await obtenerCategorias()).find(({ id }) => id === categoria.id)!;
+
 /** Lo que se ve al pegar el enlace en WhatsApp. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const publicacion = await buscar((await params).enlace);
   if (!publicacion) return { title: "Publicación no disponible", robots: { index: false } };
 
-  const { titulo, centimos, estado, descripcion, situacion, vendedor, fotos } = publicacion;
+  const { titulo, centimos, atributos, estado, descripcion, situacion, vendedor, fotos } =
+    publicacion;
+  const pedidos = (await obtenerCategoriaDe(publicacion)).atributos;
   const vendida = situacion === "vendida";
   const encabezado = vendida ? `Vendido: ${titulo}` : `${titulo} por ${formatearPrecio(centimos)}`;
   const resumen = [
-    `${buscarEstado(estado).nombre}, en ${vendedor.distrito.nombre}.`,
+    `${[...datosDeTarjeta(pedidos, atributos), buscarEstado(estado).nombre].join(". ")}, en ${vendedor.distrito.nombre}.`,
     descripcion?.replace(/\s+/g, " "),
   ].join(" ");
   const corto = resumen.length > 150 ? `${resumen.slice(0, 147).trimEnd()}…` : resumen;
@@ -86,8 +94,12 @@ async function Contenido({ params }: Pick<Props, "params">) {
   if (!publicacion) notFound();
 
   const { titulo, centimos, estado, detalle, descripcion, situacion, hace } = publicacion;
-  const { vendedor, categoria, fotos } = publicacion;
+  const { vendedor, atributos, fotos } = publicacion;
   const { nombre: nombreEstado, frase } = buscarEstado(estado);
+  const categoria = await obtenerCategoriaDe(publicacion);
+  const datos = describirDatos(categoria.atributos, atributos);
+  const tipo = atributoTipo(categoria);
+  const [parecidas = categoria.nombre] = tipo ? nombresDe(tipo, atributos) : [];
 
   return (
     <article className="md:contenedor md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start md:gap-x-12 md:pt-8">
@@ -113,6 +125,16 @@ async function Contenido({ params }: Pick<Props, "params">) {
         </Suspense>
 
         <section className="mt-7 border-t pt-6">
+          {datos.length > 0 && (
+            <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-3.5">
+              {datos.map(({ nombre, valor }) => (
+                <div key={nombre}>
+                  <dt className="text-sm text-muted-foreground">{nombre}</dt>
+                  <dd className="font-heading text-lg leading-snug font-bold wrap-anywhere">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <h2 className="text-xl font-bold">{nombreEstado}</h2>
           {detalle ? (
             <p className="mt-2 rounded-lg bg-aviso px-4 py-3.5 text-aviso-tinta wrap-anywhere">
@@ -125,10 +147,10 @@ async function Contenido({ params }: Pick<Props, "params">) {
             <p className="mt-5 whitespace-pre-line wrap-anywhere">{descripcion}</p>
           )}
           <Link
-            href={rutaBuscar({ categoria: categoria.id })}
+            href={rutaParecidas(categoria, atributos)}
             className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-marca-texto underline underline-offset-4"
           >
-            Ver más en {categoria.nombre}
+            Ver más en {parecidas}
           </Link>
         </section>
 
@@ -152,7 +174,7 @@ async function Contenido({ params }: Pick<Props, "params">) {
 }
 
 async function Acciones({ publicacion }: { publicacion: Publicacion }) {
-  const { id, codigo, titulo, centimos, situacion, vendedor, categoria } = publicacion;
+  const { id, codigo, titulo, centimos, atributos, situacion, vendedor } = publicacion;
   const ruta = rutaPublicacion(publicacion);
   const sesion = await obtenerSesion();
   if (sesion?.id === vendedor.id) {
@@ -161,7 +183,10 @@ async function Acciones({ publicacion }: { publicacion: Publicacion }) {
   if (situacion === "vendida") {
     return (
       <div className="mt-6">
-        <Link href={rutaBuscar({ categoria: categoria.id })} className={buttonVariants()}>
+        <Link
+          href={rutaParecidas(await obtenerCategoriaDe(publicacion), atributos)}
+          className={buttonVariants()}
+        >
           Ver cosas parecidas
         </Link>
       </div>

@@ -33,6 +33,20 @@ Están en `src/lib/legal.ts` y aparecen entre corchetes en los textos.
 - [ ] Libro de Reclamaciones virtual (Ley 32495, DS 006-2014-PCM): se construye en la fase E.
       Revisar el formulario antes de abrir.
 
+**Ropa usada**
+
+- [ ] ¿Puede una persona vender por aquí la ropa y el calzado que ella misma usó? La
+      [Ley 28514](https://peru.justia.com/federales/leyes/28514-may-20-2005/gdoc), de 2005, prohíbe
+      importarlos usados para venderlos. Sobre venderlos dentro del país, la SUNAT ha dicho dos cosas:
+      en [2007](https://www.sunat.gob.pe/legislacion/oficiosAd/2007/informes/i0382007.htm), que «no está
+      prohibida»; en [2024](https://www.sunat.gob.pe/salaprensa/2024/julio/NotaPrensaN0502024.doc), que
+      «está prohibida».
+- [ ] ¿Hay que ponerle un límite a quien vende mucha ropa usada?
+- [ ] En octubre de 2025 llegó al Congreso
+      [un proyecto](https://api.congreso.gob.pe/spley-portal-service/archivo/MzM0NTMz/pdf) que prohibiría
+      vender ropa y calzado usados con fines comerciales. Al 27 de diciembre de 2026 no encontramos que
+      esté aprobado. Hay que confirmarlo.
+
 **Productos**
 
 - [ ] Revisar la lista de «Qué no se puede publicar».

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { BotonAtras } from "@/components/boton-atras";
 import { Skeleton } from "@/components/ui/skeleton";
+import { paraEditar } from "@/lib/atributos";
 import { obtenerCategorias } from "@/lib/datos/categorias";
 import { obtenerMiPublicacion } from "@/lib/datos/publicaciones";
 import { rutaEditar } from "@/lib/rutas";
@@ -35,19 +36,22 @@ async function Contenido({ params }: Pick<Props, "params">) {
   const publicacion = await obtenerMiPublicacion(codigo);
   if (!publicacion) notFound();
 
-  const { titulo, centimos, estado, detalle, descripcion, categoria, fotos } = publicacion;
+  const { titulo, centimos, estado, detalle, descripcion, categoria, atributos, fotos } = publicacion;
+  const categorias = await obtenerCategorias();
+  const pedidos = categorias.find(({ id }) => id === categoria.id)?.atributos ?? [];
   return (
     <FormularioEdicion
       // Al volver a entrar después de guardar, empieza con los datos nuevos.
       key={JSON.stringify(publicacion)}
       codigo={codigo}
       usuarioId={perfil.id}
-      categorias={await obtenerCategorias()}
+      categorias={categorias}
       fotos={fotos.map(({ nombre, mini }) => ({ id: nombre, nombre, vista: mini, estado: "lista" }))}
       valores={{
         titulo,
         precio: (centimos / 100).toFixed(centimos % 100 === 0 ? 0 : 2),
         categoria: categoria.id,
+        atributos: paraEditar(pedidos, atributos),
         estado,
         detalle: detalle ?? "",
         descripcion: descripcion ?? "",

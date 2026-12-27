@@ -1,8 +1,8 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { z } from "zod";
 
+import { obtenerCategorias } from "@/lib/datos/categorias";
 import { etiquetaPerfil } from "@/lib/datos/perfiles";
 import {
   ETIQUETA_PUBLICACIONES,
@@ -15,8 +15,7 @@ import { rutaPublicacion } from "@/lib/rutas";
 import { obtenerMiPerfil, obtenerSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import {
-  erroresPorCampo,
-  esquemaPublicacion,
+  revisarPublicacion,
   type DatosPublicacion,
   type ErroresPublicacion,
 } from "@/lib/validaciones";
@@ -36,7 +35,9 @@ const FALLA_NUESTRA = {
   mensaje: "No pudimos guardar. Espera un momento y vuelve a intentar.",
 };
 
-const comoFila = ({ precio, categoria, detalle, descripcion, ...datos }: z.output<typeof esquemaPublicacion>) => ({
+type Revisada = NonNullable<ReturnType<typeof revisarPublicacion>["datos"]>;
+
+const comoFila = ({ precio, categoria, detalle, descripcion, ...datos }: Revisada) => ({
   ...datos,
   precio_centimos: precio,
   categoria_id: categoria,
@@ -62,13 +63,13 @@ async function borrarFotos(vendedorId: string, nombres: string[]) {
 export async function publicar(datos: DatosPublicacion): Promise<ResultadoPublicacion> {
   const perfil = await obtenerMiPerfil();
   if (!perfil) return SIN_SESION;
-  const valida = esquemaPublicacion.safeParse(datos);
-  if (!valida.success) return { ok: false, errores: erroresPorCampo(valida.error) };
+  const { datos: revisada, errores } = revisarPublicacion(datos, await obtenerCategorias());
+  if (!revisada) return { ok: false, errores };
 
   const supabase = await crearClienteServidor();
   let { data, error } = await supabase
     .from("publicaciones")
-    .insert(comoFila(valida.data))
+    .insert(comoFila(revisada))
     .select("codigo, titulo")
     .single();
   // Se publicó, pero internet se cortó antes de avisar y la persona tocó otra vez.
@@ -77,7 +78,7 @@ export async function publicar(datos: DatosPublicacion): Promise<ResultadoPublic
       .from("publicaciones")
       .select("codigo, titulo")
       .eq("vendedor_id", perfil.id)
-      .contains("fotos", [valida.data.fotos[0]])
+      .contains("fotos", [revisada.fotos[0]])
       .single());
   }
   if (error || !data) {
@@ -98,23 +99,23 @@ export async function editarPublicacion(
   if (!(await obtenerSesion())) return SIN_SESION;
   const anterior = await obtenerMiPublicacion(codigo);
   if (!anterior) return { ok: false, mensaje: "Esta publicación ya no existe." };
-  const valida = esquemaPublicacion.safeParse(datos);
-  if (!valida.success) return { ok: false, errores: erroresPorCampo(valida.error) };
+  const { datos: revisada, errores } = revisarPublicacion(datos, await obtenerCategorias());
+  if (!revisada) return { ok: false, errores };
 
   const supabase = await crearClienteServidor();
   const { error } = await supabase
     .from("publicaciones")
-    .update(comoFila(valida.data))
+    .update(comoFila(revisada))
     .eq("id", anterior.id);
   if (error) {
     console.error("editar publicación", error);
     return FALLA_NUESTRA;
   }
 
-  const quitadas = anterior.fotos.filter(({ nombre }) => !valida.data.fotos.includes(nombre));
+  const quitadas = anterior.fotos.filter(({ nombre }) => !revisada.fotos.includes(nombre));
   await borrarFotos(anterior.vendedor.id, quitadas.map(({ nombre }) => nombre));
   renovar(codigo);
-  return { ok: true, ruta: rutaPublicacion({ codigo, titulo: valida.data.titulo }) };
+  return { ok: true, ruta: rutaPublicacion({ codigo, titulo: revisada.titulo }) };
 }
 
 /** Ponerla en pausa, marcarla como vendida o devolverla a la venta. */

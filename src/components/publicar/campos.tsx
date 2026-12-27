@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 import { Campo, describir, ErrorDeCampo } from "@/components/campo";
 import { EtiquetaPrecio } from "@/components/etiqueta-precio";
 import { IconoCategoria } from "@/components/icono-categoria";
+import { OpcionesAtributo, vaEnLista } from "@/components/opciones-atributo";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { LARGO_LIBRE, type Atributo, type Opcion } from "@/lib/atributos";
 import type { Categoria } from "@/lib/categorias";
 import { ESTADOS, type Estado } from "@/lib/estados";
 import { leerPrecio } from "@/lib/formato";
@@ -152,6 +154,56 @@ export function CampoCategoria({
   );
 }
 
+/** Un dato que pide la categoría. La base dice qué se pregunta y con qué opciones. */
+export function CampoAtributo({
+  atributo: { id, pregunta, ayuda, varias, libre },
+  opciones,
+  valor,
+  onCambio,
+  error,
+}: Props<string[]> & { atributo: Atributo; opciones: Opcion[] }) {
+  const comunes = { nombre: id, opciones, elegidas: valor, alCambiar: onCambio, varias };
+
+  if (libre || vaEnLista(opciones)) {
+    return (
+      <Campo id={id} etiqueta={pregunta} ayuda={ayuda} error={error}>
+        {libre ? (
+          <>
+            <Input
+              id={id}
+              name={id}
+              list={`${id}-sugerencias`}
+              value={valor[0] ?? ""}
+              onChange={(evento) => onCambio([evento.target.value])}
+              maxLength={LARGO_LIBRE}
+              enterKeyHint="done"
+              autoComplete="off"
+              {...describir(id, { ayuda: Boolean(ayuda), error })}
+            />
+            <datalist id={`${id}-sugerencias`}>
+              {opciones.map((opcion) => (
+                <option key={opcion.id} value={opcion.nombre} />
+              ))}
+            </datalist>
+          </>
+        ) : (
+          <OpcionesAtributo
+            {...comunes}
+            id={id}
+            vacio="Elige una opción"
+            {...describir(id, { ayuda: Boolean(ayuda), error })}
+          />
+        )}
+      </Campo>
+    );
+  }
+  return (
+    <GrupoDeOpciones id={id} titulo={pregunta} ayuda={ayuda} error={error}>
+      <OpcionesAtributo {...comunes} vacio="" />
+    </GrupoDeOpciones>
+  );
+}
+
 export function CampoEstado({ valor, onCambio, error }: Props<Estado | null>) {
   return (
     <GrupoDeOpciones id="estado" titulo="¿En qué estado está?" error={error}>
@@ -213,7 +265,7 @@ export function CampoDescripcion({ valor, onCambio, error }: Props<string>) {
     <Campo
       id="descripcion"
       etiqueta="Algo más que quieras contar"
-      ayuda="Opcional. Medidas, marca, por qué lo vendes."
+      ayuda="Opcional. Medidas, cuánto lo usaste, por qué lo vendes."
       error={error}
     >
       <Textarea

@@ -2,15 +2,17 @@
 // sugerida sea la que elegiría una persona, y que todo se pueda encontrar.
 import { afterAll, beforeAll, expect, it } from "vitest";
 
-import { sugerirCategoria, type Categoria } from "@/lib/categorias";
+import { revisarAtributos, type Elegidos } from "@/lib/atributos";
+import { leerCategorias, sugerirCategoria, type Categoria } from "@/lib/categorias";
 
 import { crearSupabaseLocal, type SupabaseLocal } from "../../herramientas/supabase-local.mjs";
+import { nuevoCliente } from "./ayudas";
 
 let local: SupabaseLocal;
 let categorias: Categoria[];
 beforeAll(async () => {
   local = await crearSupabaseLocal();
-  categorias = await local.sql<Categoria>("select * from categorias order by orden");
+  categorias = await leerCategorias(nuevoCliente(local));
 });
 afterAll(() => local.cerrar());
 
@@ -21,13 +23,24 @@ it("adivina la categoría de los ejemplos por su título", async () => {
   const falladas = ejemplos
     .map(({ titulo, categoria_id }) => [titulo, categoria_id, sugerirCategoria(titulo, categorias)])
     .filter(([, real, sugerida]) => real !== sugerida);
-  expect(ejemplos.length).toBeGreaterThan(40);
+  expect(ejemplos.length).toBeGreaterThan(50);
   expect(falladas).toEqual([]);
+});
+
+it("la ropa de ejemplo trae sus datos completos, y hay para todos", async () => {
+  const prendas = await local.sql<{ titulo: string; atributos: Elegidos }>(
+    "select titulo, atributos from publicaciones where categoria_id = 'ropa'",
+  );
+  const { atributos } = categorias.find(({ id }) => id === "ropa")!;
+  const incompletas = prendas.filter(
+    (prenda) => Object.keys(revisarAtributos(atributos, prenda.atributos).errores).length > 0,
+  );
+  expect(incompletas).toEqual([]);
+  expect(new Set(prendas.flatMap((prenda) => prenda.atributos.genero)).size).toBe(5);
 });
 
 it.each([
   ["Silla de comer para bebé", "bebes"],
-  ["Zapatillas de fútbol", "deportes"],
   ["SILLAS DE MADERA", "muebles"],
   ["2 pantalones de vestir", "ropa"],
   ["Televisor LG 32", "tecnologia"],

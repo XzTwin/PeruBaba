@@ -32,40 +32,61 @@ await cdp.send("Network.emulateNetworkConditions", {
   uploadThroughput: porSegundo(1.5),
 });
 
-await pagina.goto("/vender");
-await pagina.getByRole("button", { name: "Elegir fotos" }).waitFor();
-
-const inicio = Date.now();
-const lleva = () => (Date.now() - inicio) / 1000;
-const anotar = (que) => console.log(`${lleva().toFixed(1).padStart(5)} s  ${que}`);
-
 // Lo que tarda la persona: mirar, elegir y escribir cuatro letras por segundo.
 const mirar = (segundos) => pagina.waitForTimeout(segundos * 1000);
 const escribir = (campo, texto) =>
   pagina.getByLabel(campo).pressSequentially(texto, { delay: 250 });
+const tocar = (texto) => pagina.getByText(texto, { exact: true }).click();
+const siguiente = () => pagina.getByRole("button", { name: "Siguiente" }).click();
 
-await mirar(6);
-await pagina.getByLabel("Elegir fotos del producto").setInputFiles(fotos);
-await pagina.getByRole("list", { name: "Tus fotos" }).locator("img").first().waitFor();
-anotar("Eligió tres fotos y ya ve la primera");
+async function publicar(titulo, precio, datos = []) {
+  console.log(`\n${titulo}`);
+  await pagina.goto("/vender");
+  await pagina.getByRole("button", { name: "Elegir fotos" }).waitFor();
+  const inicio = Date.now();
+  const lleva = () => (Date.now() - inicio) / 1000;
+  const anotar = (que) => console.log(`${lleva().toFixed(1).padStart(5)} s  ${que}`);
 
-await mirar(1.5);
-await pagina.getByRole("button", { name: "Siguiente" }).click();
-await escribir("¿Qué vendes?", "Bicicleta aro 26");
-await mirar(0.7);
-await escribir("¿Cuánto pides?", "420");
-await mirar(1.5);
-await pagina.getByRole("button", { name: "Siguiente" }).click();
-anotar("Escribió qué vende y el precio");
+  await mirar(6);
+  await pagina.getByLabel("Elegir fotos del producto").setInputFiles(fotos);
+  await pagina.getByRole("list", { name: "Tus fotos" }).locator("img").first().waitFor();
+  anotar("Eligió tres fotos y ya ve la primera");
 
-await mirar(2.5);
-await pagina.getByText("Buen estado").click();
-await mirar(1);
-await pagina.getByRole("button", { name: "Publicar" }).click();
-await pagina.getByRole("heading", { name: "Es tu publicación" }).waitFor({ timeout: 60_000 });
-anotar("Publicada");
+  await mirar(1.5);
+  await siguiente();
+  await escribir("¿Qué vendes?", titulo);
+  await mirar(0.7);
+  await escribir("¿Cuánto pides?", precio);
+  await mirar(1.5);
+  await siguiente();
+  anotar("Escribió qué vende y el precio");
 
-if (lleva() > META) {
+  if (datos.length > 0) {
+    await mirar(1.5);
+    for (const dato of datos) {
+      await tocar(dato);
+      await mirar(1);
+    }
+    await siguiente();
+    anotar(`Marcó ${datos.join(" y ")}`);
+  }
+
+  await mirar(2.5);
+  await tocar("Buen estado");
+  await mirar(1);
+  await pagina.getByRole("button", { name: "Publicar" }).click();
+  await pagina.getByRole("heading", { name: "Es tu publicación" }).waitFor({ timeout: 60_000 });
+  anotar("Publicada");
+  return lleva();
+}
+
+const tiempos = [
+  await publicar("Bicicleta aro 26", "420"),
+  // La ropa pide más: la prenda sale del título; para quién es y la talla se marcan.
+  await publicar("Casaca de jean", "70", ["Mujer", "M"]),
+];
+
+if (Math.max(...tiempos) > META) {
   console.error(`Pasa de la meta de ${META} segundos.`);
   process.exitCode = 1;
 }

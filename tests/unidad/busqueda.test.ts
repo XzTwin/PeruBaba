@@ -1,6 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import { leerFiltros, quedanMas, rutaBuscar, SIN_FILTROS } from "@/lib/busqueda";
+import {
+  leerFiltros as leer,
+  quedanMas,
+  rutaBuscar,
+  rutaCategoria,
+  rutaParecidas,
+  SIN_FILTROS,
+} from "@/lib/busqueda";
+import type { Categoria } from "@/lib/categorias";
+
+const opcion = (id: string, muestra: string[] | null = null, grupos: string[] | null = null) => ({
+  id,
+  muestra,
+  grupos,
+});
+const CATEGORIAS = [
+  { id: "deportes", atributos: [] },
+  {
+    id: "ropa",
+    atributos: [
+      { id: "tipo", opciones: [opcion("polos", ["letras"]), opcion("botas", ["calzado"])] },
+      { id: "talla", opciones: [opcion("s", null, ["letras"]), opcion("m", null, ["letras"])] },
+    ],
+  },
+] as unknown as Categoria[];
+
+const leerFiltros = (parametros: Parameters<typeof leer>[0]) => leer(parametros, CATEGORIAS);
 
 const deLaRuta = (ruta: string) => {
   const parametros: Record<string, string[]> = {};
@@ -21,6 +47,7 @@ describe("filtros en la dirección", () => {
     const filtros = {
       texto: "bici & casco",
       categoria: "deportes",
+      atributos: {},
       estados: ["nuevo", "como-nuevo"] as const,
       distrito: "150116",
       cercanos: true,
@@ -50,6 +77,31 @@ describe("filtros en la dirección", () => {
         hasta: "999",
       }),
     ).toEqual({ ...SIN_FILTROS, estados: ["nuevo"], hasta: 240 });
+  });
+
+  it("lleva los datos de la categoría, y solo si es la suya", () => {
+    const filtros = { categoria: "ropa", atributos: { tipo: ["polos"], talla: ["s", "m"] } };
+    const ruta = rutaBuscar(filtros);
+    expect(ruta).toBe("/buscar?categoria=ropa&tipo=polos&talla=s&talla=m");
+    expect(deLaRuta(ruta)).toMatchObject(filtros);
+
+    expect(rutaBuscar({ ...filtros, categoria: undefined })).toBe("/buscar");
+    expect(leerFiltros({ categoria: "deportes", talla: "m" })).toMatchObject({ atributos: {} });
+    // Una bota no tiene talla M.
+    expect(leerFiltros({ categoria: "ropa", tipo: "botas", talla: "m" })).toMatchObject({
+      atributos: { tipo: ["botas"] },
+    });
+  });
+
+  it("ropa y moda empieza en su portada; lo parecido, en su mismo tipo", () => {
+    expect(rutaCategoria("ropa")).toBe("/ropa");
+    expect(rutaCategoria("deportes")).toBe("/buscar?categoria=deportes");
+    const [deportes, ropa] = CATEGORIAS;
+    expect(rutaParecidas(ropa, { tipo: ["botas"], talla: ["36"] })).toBe(
+      "/buscar?categoria=ropa&tipo=botas",
+    );
+    expect(rutaParecidas(ropa, {})).toBe("/ropa");
+    expect(rutaParecidas(deportes, {})).toBe("/buscar?categoria=deportes");
   });
 
   it("si el mínimo es mayor que el máximo, los cambia de lugar", () => {
