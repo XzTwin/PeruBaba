@@ -12,6 +12,9 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
   reseñas, reportes, administrador y legal. **Se espera el OK del usuario entre una y otra.**
 - Una fase cierra cuando compila, sus flujos tienen pruebas y se recorrió a 375 px y en escritorio.
   Luego: commit, resumen de lo nuevo, cómo probarlo y qué no se pudo probar.
+- El README es la carta de presentación para reclutadores: al cerrar una fase, actualiza su estado, sus
+  cifras y sus capturas (`npm run capturas`). Que no prometa nada que no funcione.
+- El repositorio va a ser público: nada privado en archivos ni commits. Subir solo cuando lo pida.
 - Preguntar solo si cambia el producto, cuesta dinero o no se puede deshacer.
 - Textos en español de Perú, tuteo, sin jerga. Los mensajes dicen qué pasó y qué hacer.
 - Fuera del MVP: pagos, comisiones, delivery, app nativa, subastas y publicidad.

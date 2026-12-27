@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "revisar": "npm run lint && npm run tipos && npm run test",
     "imagenes": "node herramientas/imagenes.mjs",
+    "capturas": "node herramientas/capturas.mjs",
     "servidor:pruebas": "node herramientas/servidor-pruebas.mjs"
   },
   "dependencies": {
