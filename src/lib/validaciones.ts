@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import { IDS_ESTADO } from "./estados";
+import { leerPrecio } from "./formato";
+import { MAX_FOTOS, NOMBRE_DE_FOTO } from "./fotos";
+
 /**
  * Las mismas reglas se usan en el celular (para avisar al momento) y en el
  * servidor (para que nadie se las salte). La base de datos las repite en
@@ -7,10 +11,13 @@ import { z } from "zod";
  */
 export const esquemaCorreo = z.email("Revisa tu correo. Debe ser como nombre@gmail.com.");
 
+const enUnaLinea = z.string().transform((texto) => texto.replace(/\s+/g, " ").trim());
+const enParrafos = z.string().transform((texto) =>
+  texto.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim(),
+);
+
 export const esquemaPerfil = z.object({
-  nombre: z
-    .string()
-    .transform((texto) => texto.replace(/\s+/g, " ").trim())
+  nombre: enUnaLinea
     .pipe(
       z
         .string()
@@ -23,8 +30,58 @@ export const esquemaPerfil = z.object({
 
 export type ErroresPerfil = Partial<Record<keyof z.input<typeof esquemaPerfil>, string>>;
 
+export const LARGO_TITULO = 70;
+export const LARGO_DETALLE = 300;
+export const LARGO_DESCRIPCION = 1500;
+
+/** Lo que se escribe al publicar o editar. El precio llega como lo tecleó la persona. */
+export const esquemaPublicacion = z
+  .object({
+    fotos: z
+      .array(z.string().regex(NOMBRE_DE_FOTO))
+      .min(1, "Agrega al menos una foto.")
+      .max(MAX_FOTOS, `Entran hasta ${MAX_FOTOS} fotos.`),
+    titulo: enUnaLinea.pipe(
+      z
+        .string()
+        .min(3, "Escribe qué vendes. Por ejemplo: Mesa de madera.")
+        .max(LARGO_TITULO, `Usa ${LARGO_TITULO} letras como máximo.`),
+    ),
+    precio: z.string().transform((texto, contexto) => {
+      const centimos = leerPrecio(texto);
+      const mensaje =
+        centimos === null
+          ? "Escribe el precio en números. Por ejemplo: 65."
+          : centimos < 100
+            ? "El precio mínimo es S/ 1."
+            : centimos > 99_999_900
+              ? "Ese precio es muy alto. Revisa los ceros."
+              : null;
+      if (mensaje) contexto.addIssue({ code: "custom", message: mensaje });
+      return centimos ?? 0;
+    }),
+    categoria: z.string("Elige una categoría.").regex(/^[a-z-]{1,40}$/, "Elige una categoría."),
+    estado: z.enum(IDS_ESTADO, "Elige en qué estado está."),
+    detalle: enUnaLinea.pipe(z.string().max(LARGO_DETALLE, `Usa ${LARGO_DETALLE} letras como máximo.`)),
+    descripcion: enParrafos.pipe(
+      z.string().max(LARGO_DESCRIPCION, `Usa ${LARGO_DESCRIPCION} letras como máximo.`),
+    ),
+  })
+  .superRefine(({ estado, detalle }, contexto) => {
+    if (estado === "con-detalles" && detalle.length < 5) {
+      contexto.addIssue({
+        code: "custom",
+        path: ["detalle"],
+        message: "Cuenta qué detalle tiene. Así nadie se lleva una sorpresa.",
+      });
+    }
+  });
+
+export type DatosPublicacion = z.input<typeof esquemaPublicacion>;
+export type ErroresPublicacion = Partial<Record<keyof DatosPublicacion, string>>;
+
 /** Primer error de cada campo, listo para mostrar. */
-export function erroresPorCampo(error: z.ZodError): ErroresPerfil {
+export function erroresPorCampo(error: z.ZodError): Record<string, string | undefined> {
   const { fieldErrors } = z.flattenError(error) as {
     fieldErrors: Record<string, string[] | undefined>;
   };

@@ -1,56 +1,32 @@
 // Quién puede leer y cambiar qué. Corre las migraciones reales sobre un Postgres
 // en memoria y usa el mismo cliente que la app.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import type { Database } from "@/lib/supabase/tipos";
-
 import { crearSupabaseLocal, type SupabaseLocal } from "../../herramientas/supabase-local.mjs";
-
-type Cliente = SupabaseClient<Database>;
+import {
+  crearPerfil,
+  entrar,
+  foto,
+  idDistrito,
+  nuevoCliente,
+  type Cliente,
+  type Persona,
+} from "./ayudas";
 
 let local: SupabaseLocal;
 let visitante: Cliente;
-let ana: { cliente: Cliente; id: string };
-let beto: { cliente: Cliente; id: string };
+let ana: Persona;
+let beto: Persona;
 let idLince: string;
-
-const nuevoCliente = () =>
-  createClient<Database>("http://127.0.0.1:54321", local.clavePublica, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (entrada, opciones) => local.atender(new Request(entrada, opciones)) },
-  });
-
-async function entrar(correo: string) {
-  const cliente = nuevoCliente();
-  await cliente.auth.signInWithOtp({ email: correo });
-  const { data, error } = await cliente.auth.verifyOtp({
-    email: correo,
-    token: local.ultimoCodigo(correo)!,
-    type: "email",
-  });
-  if (error) throw error;
-  return { cliente, id: data.user!.id };
-}
-
-const crearPerfil = (cliente: Cliente, nombre: string) =>
-  cliente.rpc("crear_mi_perfil", {
-    p_nombre: nombre,
-    p_distrito_id: idLince,
-    p_terminos_version: "prueba-1",
-  });
-
-const foto = (tipo = "image/webp", bytes = 2_000) => new Blob([new Uint8Array(bytes)], { type: tipo });
 
 beforeAll(async () => {
   local = await crearSupabaseLocal();
-  visitante = nuevoCliente();
-  const [lince] = await local.sql<{ id: string }>("select id from distritos where nombre = 'Lince'");
-  idLince = lince.id;
-  ana = await entrar("ana.prueba@demo.test");
-  beto = await entrar("beto.prueba@demo.test");
-  await crearPerfil(ana.cliente, "Ana Prueba").throwOnError();
-  await crearPerfil(beto.cliente, "Beto Prueba").throwOnError();
+  visitante = nuevoCliente(local);
+  idLince = await idDistrito(local, "Lince");
+  ana = await entrar(local, "ana.prueba@demo.test");
+  beto = await entrar(local, "beto.prueba@demo.test");
+  await crearPerfil(ana.cliente, "Ana Prueba", idLince).throwOnError();
+  await crearPerfil(beto.cliente, "Beto Prueba", idLince).throwOnError();
 });
 
 afterAll(() => local.cerrar());
@@ -101,8 +77,7 @@ describe("quien no tiene cuenta", () => {
   });
 
   it("no puede usar las acciones de una cuenta", async () => {
-    expect((await crearPerfil(visitante, "Intruso")).error?.code).toBe("42501");
-    expect((await visitante.rpc("activar_ventas")).error?.code).toBe("42501");
+    expect((await crearPerfil(visitante, "Intruso", idLince)).error?.code).toBe("42501");
   });
 
   it("no puede subir fotos", async () => {
@@ -113,8 +88,8 @@ describe("quien no tiene cuenta", () => {
 
 describe("crear el perfil", () => {
   it("tocar el botón dos veces no crea dos perfiles ni cambia el primero", async () => {
-    const primero = await crearPerfil(ana.cliente, "Ana Prueba");
-    const segundo = await crearPerfil(ana.cliente, "Otro Nombre");
+    const primero = await crearPerfil(ana.cliente, "Ana Prueba", idLince);
+    const segundo = await crearPerfil(ana.cliente, "Otro Nombre", idLince);
     expect(segundo.data).toBe(primero.data);
     const { data } = await visitante.from("perfiles").select("nombre").eq("id", ana.id);
     expect(data).toEqual([{ nombre: "Ana Prueba" }]);
@@ -172,15 +147,6 @@ describe("una persona con cuenta", () => {
   it("no ve los datos privados de otra", async () => {
     const { data } = await ana.cliente.from("perfiles_privados").select("*").eq("id", beto.id);
     expect(data).toEqual([]);
-  });
-
-  it("activa sus ventas una sola vez y conserva la fecha", async () => {
-    const { data: primera } = await ana.cliente.rpc("activar_ventas").throwOnError();
-    const { data: segunda } = await ana.cliente.rpc("activar_ventas").throwOnError();
-    expect(primera).toBeTruthy();
-    expect(segunda).toBe(primera);
-    const { data } = await visitante.from("perfiles").select("vende_desde").eq("id", beto.id);
-    expect(data).toEqual([{ vende_desde: null }]);
   });
 });
 

@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   describirResenas,
   describirRespuesta,
+  formatearHace,
   formatearMes,
   formatearPrecio,
   iniciales,
+  leerPrecio,
 } from "@/lib/formato";
 
 describe("formatearPrecio", () => {
@@ -21,6 +23,44 @@ describe("formatearPrecio", () => {
   it("no deja que el símbolo quede solo al final de una línea", () => {
     expect(formatearPrecio(6500)).toContain("\u00a0");
   });
+});
+
+describe("leerPrecio", () => {
+  it.each([
+    ["65", 6500],
+    ["S/ 65", 6500],
+    ["s/.65", 6500],
+    ["65 soles", 6500],
+    ["1500", 150000],
+    ["1,500", 150000],
+    ["1.500", 150000],
+    ["1 500", 150000],
+    ["19,500.50", 1950050],
+    ["25.5", 2550],
+    ["25,50", 2550],
+    ["0", 0],
+  ])("«%s» → %i céntimos", (texto, centimos) => expect(leerPrecio(texto)).toBe(centimos));
+
+  it.each(["", "gratis", "a tratar", "-5", "10-20", "1.5.0", "12,34,567", "$ 20"])(
+    "no adivina con «%s»",
+    (texto) => expect(leerPrecio(texto)).toBeNull(),
+  );
+});
+
+describe("formatearHace", () => {
+  const ahora = new Date("2026-12-27T15:00:00-05:00");
+  it.each([
+    ["2026-12-27T14:59:00-05:00", "hoy"],
+    ["2026-12-27T00:01:00-05:00", "hoy"],
+    ["2026-12-26T23:59:00-05:00", "ayer"],
+    // En UTC ya es 27; en Lima todavía era 26.
+    ["2026-12-27T03:00:00+00:00", "ayer"],
+    ["2026-12-24T09:00:00-05:00", "hace 3 días"],
+    ["2026-12-19T09:00:00-05:00", "hace una semana"],
+    ["2026-12-10T09:00:00-05:00", "hace 2 semanas"],
+    ["2026-10-02T09:00:00-05:00", "en octubre de 2026"],
+    ["2026-12-27T15:00:05-05:00", "hoy"],
+  ])("%s → %s", (fecha, esperado) => expect(formatearHace(fecha, ahora)).toBe(esperado));
 });
 
 it.each([

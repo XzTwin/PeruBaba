@@ -1,31 +1,73 @@
-const LADO = 320;
-
+/**
+ * Las fotos se achican en el mismo celular: suben en un instante aunque la
+ * conexión sea mala, y pierden los datos ocultos de la cámara (entre ellos, la
+ * ubicación exacta donde se tomaron).
+ */
 export class FotoIlegible extends Error {}
 
-/**
- * Recorta la foto en cuadrado y la reduce en el mismo celular: sube en un
- * instante aunque la conexión sea mala, y pierde los datos ocultos de la cámara
- * (entre ellos, la ubicación exacta donde se tomó).
- */
+type Recorte = { x: number; y: number; ancho: number; alto: number };
+
+const LADO_PERFIL = 320;
+const LADO_GRANDE = 1280;
+const LADO_MINI = 480;
+/** WhatsApp no muestra la vista previa si la foto pesa mucho. */
+const PESO_MAXIMO = 300_000;
+
 export async function prepararFotoPerfil(archivo: Blob): Promise<Blob> {
+  return conImagen(archivo, async (imagen) => {
+    const { naturalWidth: ancho, naturalHeight: alto } = imagen;
+    const lado = Math.min(ancho, alto);
+    // En un retrato la cara está arriba del centro: se recorta más de abajo.
+    const recorte = { x: (ancho - lado) / 2, y: (alto - lado) * 0.35, ancho: lado, alto: lado };
+    const lienzo = dibujar(imagen, recorte, LADO_PERFIL, LADO_PERFIL);
+    return exportarLiviano(lienzo, 0.85);
+  });
+}
+
+export type FotoPreparada = { grande: Blob; mini: Blob; ancho: number; alto: number };
+
+/**
+ * Dos versiones de la foto de un producto: una grande en JPEG, que también sirve
+ * para la vista previa de WhatsApp, y una chica para las listas.
+ */
+export async function prepararFotoProducto(archivo: Blob): Promise<FotoPreparada> {
+  return conImagen(archivo, async (imagen) => {
+    const { naturalWidth, naturalHeight } = imagen;
+    const [menor, mayor] = [naturalWidth, naturalHeight].sort((a, b) => a - b);
+    if (menor < 100 || mayor > menor * 5) throw new Error("Medidas raras");
+
+    const todo = { x: 0, y: 0, ancho: naturalWidth, alto: naturalHeight };
+    const escala = Math.min(1, LADO_GRANDE / mayor);
+    const ancho = Math.round(naturalWidth * escala);
+    const alto = Math.round(naturalHeight * escala);
+    const lienzo = dibujar(imagen, todo, ancho, alto);
+
+    let grande = await exportar(lienzo, "image/jpeg", 0.8);
+    for (let calidad = 0.65; grande.size > PESO_MAXIMO && calidad > 0.3; calidad -= 0.15) {
+      grande = await exportar(lienzo, "image/jpeg", calidad);
+    }
+
+    const reduccion = Math.min(1, LADO_MINI / Math.min(ancho, alto));
+    const chico = dibujar(
+      lienzo,
+      { x: 0, y: 0, ancho, alto },
+      Math.round(ancho * reduccion),
+      Math.round(alto * reduccion),
+    );
+    const mini = await exportarLiviano(chico, 0.75);
+    // Los celulares con poca memoria la necesitan de vuelta antes de la foto siguiente.
+    lienzo.width = chico.width = 0;
+    return { grande, mini, ancho, alto };
+  });
+}
+
+async function conImagen<T>(archivo: Blob, usar: (imagen: HTMLImageElement) => Promise<T>) {
   const url = URL.createObjectURL(archivo);
   try {
     const imagen = new Image();
     imagen.src = url;
     await imagen.decode();
-
-    const { naturalWidth: ancho, naturalHeight: alto } = imagen;
-    const lado = Math.min(ancho, alto);
-    const lienzo = document.createElement("canvas");
-    lienzo.width = lienzo.height = LADO;
-    const dibujo = lienzo.getContext("2d")!;
-    dibujo.imageSmoothingQuality = "high";
-    // En un retrato la cara está arriba del centro: se recorta más de abajo.
-    dibujo.drawImage(imagen, (ancho - lado) / 2, (alto - lado) * 0.35, lado, lado, 0, 0, LADO, LADO);
-
-    const webp = await exportar(lienzo, "image/webp");
-    // Algunos navegadores no crean WebP y devuelven otro formato sin avisar.
-    return webp.type === "image/webp" ? webp : await exportar(lienzo, "image/jpeg");
+    return await usar(imagen);
   } catch (causa) {
     throw new FotoIlegible("No se pudo leer la foto", { cause: causa });
   } finally {
@@ -33,8 +75,27 @@ export async function prepararFotoPerfil(archivo: Blob): Promise<Blob> {
   }
 }
 
-function exportar(lienzo: HTMLCanvasElement, tipo: string) {
+function dibujar(origen: CanvasImageSource, de: Recorte, ancho: number, alto: number) {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ancho;
+  lienzo.height = alto;
+  const dibujo = lienzo.getContext("2d")!;
+  // Una imagen con fondo transparente saldría negra.
+  dibujo.fillStyle = "#fff";
+  dibujo.fillRect(0, 0, ancho, alto);
+  dibujo.imageSmoothingQuality = "high";
+  dibujo.drawImage(origen, de.x, de.y, de.ancho, de.alto, 0, 0, ancho, alto);
+  return lienzo;
+}
+
+/** WebP pesa menos. Los navegadores que no lo crean devuelven otro formato sin avisar. */
+async function exportarLiviano(lienzo: HTMLCanvasElement, calidad: number) {
+  const webp = await exportar(lienzo, "image/webp", calidad);
+  return webp.type === "image/webp" ? webp : exportar(lienzo, "image/jpeg", calidad);
+}
+
+function exportar(lienzo: HTMLCanvasElement, tipo: string, calidad: number) {
   return new Promise<Blob>((listo, fallo) => {
-    lienzo.toBlob((blob) => (blob ? listo(blob) : fallo(new Error("Lienzo vacío"))), tipo, 0.85);
+    lienzo.toBlob((blob) => (blob ? listo(blob) : fallo(new Error("Lienzo vacío"))), tipo, calidad);
   });
 }

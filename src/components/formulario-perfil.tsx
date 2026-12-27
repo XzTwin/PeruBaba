@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  startTransition,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 
 import { crearPerfil, editarPerfil, type ResultadoPerfil } from "@/lib/acciones/perfil";
@@ -15,12 +23,12 @@ import { erroresPorCampo, esquemaPerfil, type ErroresPerfil } from "@/lib/valida
 import { Aviso } from "./aviso";
 import { Campo, describir } from "./campo";
 import { FotoPerfil } from "./foto-perfil";
+import { OpcionesDistrito } from "./opciones-distrito";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Spinner } from "./ui/spinner";
 
-const PROVINCIAS = ["Lima", "Callao"];
 const SIN_CONEXION = "No pudimos guardar. Revisa tu internet y vuelve a intentar.";
 
 /** undefined: no se tocó. null: la quitó. Con datos: eligió una nueva. */
@@ -107,7 +115,10 @@ export function FormularioPerfil({
       if (resultado.ok) {
         if (modo === "crear") return window.location.replace(volver);
         toast.success("Cambios guardados");
-        return router.push(volver);
+        return startTransition(() => {
+          setGuardando(false);
+          router.push(volver);
+        });
       }
       if (resultado.errores) mostrarErrores(resultado.errores);
       setFallo(resultado.mensaje);
@@ -163,17 +174,7 @@ export function FormularioPerfil({
           <option value="" disabled>
             Elige tu distrito
           </option>
-          {PROVINCIAS.map((provincia) => (
-            <optgroup key={provincia} label={provincia}>
-              {distritos
-                .filter((distrito) => distrito.provincia === provincia)
-                .map((distrito) => (
-                  <option key={distrito.id} value={distrito.id}>
-                    {distrito.nombre}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
+          <OpcionesDistrito distritos={distritos} />
         </NativeSelect>
       </Campo>
 

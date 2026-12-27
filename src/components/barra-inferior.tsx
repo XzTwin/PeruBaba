@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useListo } from "@/lib/use-listo";
 import { cn } from "@/lib/utils";
 
 const SECCIONES = [
@@ -21,7 +22,10 @@ const SECCIONES = [
 ];
 
 export function BarraInferior() {
-  return <Barra ruta={usePathname()} />;
+  const ruta = usePathname();
+  // Alguien puede buscar antes de que la barra termine de cargar. Si ya viniera
+  // marcada desde el servidor, se quedaría señalando la pantalla anterior.
+  return <Barra ruta={useListo() ? ruta : null} />;
 }
 
 /** Se muestra igual, sin sección marcada, mientras se conoce la ruta. */

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -34,13 +35,20 @@ async function Contenido({ searchParams }: Pick<PageProps<"/bienvenida">, "searc
   if (!sesion) redirect(rutaEntrar({ volver }));
   if (await obtenerMiPerfil()) redirect(volver);
 
-  const [distritos, nombre] = await Promise.all([obtenerDistritos(), obtenerNombreDeGoogle()]);
+  const [distritos, nombre, galletas] = await Promise.all([
+    obtenerDistritos(),
+    obtenerNombreDeGoogle(),
+    cookies(),
+  ]);
+  // Si ya dijo su distrito en el inicio, no se lo volvemos a preguntar.
+  const elegido = galletas.get("distrito")?.value;
+  const distritoId = distritos.find(({ id }) => id === elegido)?.id ?? "";
   return (
     <FormularioPerfil
       modo="crear"
       usuarioId={sesion.id}
       distritos={distritos}
-      inicial={{ nombre, distritoId: "", fotoUrl: null }}
+      inicial={{ nombre, distritoId, fotoUrl: null }}
       volver={volver}
     >
       <p className="mt-4 text-sm text-muted-foreground">

@@ -25,6 +25,9 @@ export function Cabecera() {
         <Link href="/buscar" className={enlace}>
           Buscar
         </Link>
+        <Link href="/favoritos" className={enlace}>
+          Favoritos
+        </Link>
         <Link href="/mensajes" className={enlace}>
           Mensajes
         </Link>

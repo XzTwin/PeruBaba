@@ -7,9 +7,11 @@ import { Suspense } from "react";
 import { Aviso } from "@/components/aviso";
 import { BotonCompartir } from "@/components/boton-compartir";
 import { CabeceraPerfil, CabeceraPerfilCargando } from "@/components/cabecera-perfil";
+import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
 import { EstadoVacio } from "@/components/estado-vacio";
 import { buttonVariants } from "@/components/ui/button";
 import { obtenerPerfilPublico, urlFotoPerfil } from "@/lib/datos/perfiles";
+import { obtenerPublicacionesDe } from "@/lib/datos/publicaciones";
 import { MARCA } from "@/lib/marca";
 import { rutaPerfilPublico } from "@/lib/rutas";
 import { obtenerSesion } from "@/lib/sesion";
@@ -88,22 +90,39 @@ async function Contenido({ params }: Pick<Props, "params">) {
       </Aviso>
 
       <section className="mt-10">
-        <h2 className="text-2xl font-bold">Publicaciones de {primerNombre}</h2>
-        <EstadoVacio
-          Icono={TagIcon}
-          nivel="h3"
-          titulo="Nada en venta por ahora"
-          className="py-8"
-          accion={
-            <Link href="/buscar" className={buttonVariants({ variant: "outline" })}>
-              Ver qué venden otros
-            </Link>
-          }
-        >
-          <p>Cuando {primerNombre} publique algo, aparecerá aquí.</p>
-        </EstadoVacio>
+        <h2 className="mb-5 text-2xl font-bold">Publicaciones de {primerNombre}</h2>
+        <Suspense fallback={<CuadriculaCargando angosta />}>
+          <Publicaciones vendedorId={perfil.id} primerNombre={primerNombre} />
+        </Suspense>
       </section>
     </>
+  );
+}
+
+async function Publicaciones({
+  vendedorId,
+  primerNombre,
+}: {
+  vendedorId: string;
+  primerNombre: string;
+}) {
+  const lista = await obtenerPublicacionesDe(vendedorId);
+  if (lista.length > 0) return <Cuadricula lista={lista} primeras={4} angosta />;
+
+  return (
+    <EstadoVacio
+      Icono={TagIcon}
+      nivel="h3"
+      titulo="Nada en venta por ahora"
+      className="py-6"
+      accion={
+        <Link href="/buscar" className={buttonVariants({ variant: "outline" })}>
+          Ver qué venden otros
+        </Link>
+      }
+    >
+      <p>Cuando {primerNombre} publique algo, aparecerá aquí.</p>
+    </EstadoVacio>
   );
 }
 

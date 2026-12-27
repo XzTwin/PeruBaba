@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { etiquetaPerfil } from "@/lib/datos/perfiles";
+import { ETIQUETA_PUBLICACIONES } from "@/lib/datos/publicaciones";
 import { VERSION_LEGAL } from "@/lib/legal";
 import { obtenerMiPerfil, obtenerSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
@@ -83,20 +84,7 @@ export async function editarPerfil(datos: {
     await supabase.storage.from("avatares").remove([anterior.foto_path]);
   }
   updateTag(etiquetaPerfil(anterior.codigo));
-  return { ok: true };
-}
-
-/** "Quiero vender": un toque, sin formularios. */
-export async function activarVentas(): Promise<{ ok: boolean }> {
-  const perfil = await obtenerMiPerfil();
-  if (!perfil) return { ok: false };
-
-  const supabase = await crearClienteServidor();
-  const { error } = await supabase.rpc("activar_ventas");
-  if (error) {
-    console.error("activar_ventas", error);
-    return { ok: false };
-  }
-  updateTag(etiquetaPerfil(perfil.codigo));
+  // Lo que vende sale con su distrito.
+  if (perfil.data.distritoId !== anterior.distrito.id) updateTag(ETIQUETA_PUBLICACIONES);
   return { ok: true };
 }

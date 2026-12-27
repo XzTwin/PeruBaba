@@ -1,5 +1,7 @@
 import { expect, test as base, type Page, type TestInfo } from "@playwright/test";
+import sharp from "sharp";
 
+import { DIBUJOS, dibujar } from "../../herramientas/dibujos.mjs";
 import { PUERTO_SUPABASE } from "../../herramientas/puertos-pruebas.mjs";
 
 const BUZON = `http://127.0.0.1:${PUERTO_SUPABASE}/buzon.json`;
@@ -70,6 +72,19 @@ export async function crearCuenta(
   await page.waitForURL((url) => url.pathname === (llegaA ?? volver));
   return correo;
 }
+
+/** Una foto como la de un celular: grande, y con el lugar donde se tomó. */
+export async function fotoDeCelular(i = 0, ancho = 2400, alto = 1800) {
+  const buffer = await sharp(Buffer.from(dibujar({ dibujo: DIBUJOS[i] }, 0, ancho, alto)))
+    .jpeg({ quality: 90 })
+    .withExif({ IFD3: { GPSLatitudeRef: "S", GPSLatitude: "12/1 2/1 0/1" } })
+    .toBuffer();
+  return { name: `foto-${i}.jpg`, mimeType: "image/jpeg", buffer };
+}
+
+/** Espera a que terminen las animaciones: mientras duran, nada está en su sitio. */
+export const quieta = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 
 /** Igual que `test`, pero falla si la página deja errores en la consola. */
 export const test = base.extend<{ errores: string[] }>({

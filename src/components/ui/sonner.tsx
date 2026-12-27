@@ -26,6 +26,8 @@ function Toaster() {
           toast:
             "flex w-(--width) items-center gap-3 rounded-lg bg-foreground px-4 py-3.5 text-base text-background shadow-lg",
           title: "font-heading font-bold",
+          actionButton:
+            "-my-2 -mr-2 ml-auto min-h-11 shrink-0 px-2 font-heading font-bold underline decoration-2 underline-offset-4",
         },
       }}
     />

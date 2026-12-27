@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { leerMotivo, rutaBienvenida, rutaEntrar, rutaInterna } from "@/lib/rutas";
+import {
+  leerCodigo,
+  leerMotivo,
+  rutaBienvenida,
+  rutaEntrar,
+  rutaInterna,
+  rutaPublicacion,
+} from "@/lib/rutas";
 
 describe("rutaInterna", () => {
   it.each(["/", "/vender", "/buscar?precio=50&distrito=lince#lista", "/u/rosaq234"])(
@@ -45,4 +52,26 @@ describe("rutas de entrada", () => {
     expect(leerMotivo("vender")).toBe("vender");
     expect(leerMotivo("<script>")).toBeUndefined();
   });
+});
+
+describe("enlace de una publicación", () => {
+  it.each([
+    ["Lámpara de mesa azul", "/p/lampara-de-mesa-azul-7f3k9m2q"],
+    ["  ¡Ñandú! 100% nuevo  ", "/p/nandu-100-nuevo-7f3k9m2q"],
+    ["🔥🔥🔥", "/p/7f3k9m2q"],
+  ])("«%s» → %s, y el código se recupera", (titulo, ruta) => {
+    expect(rutaPublicacion({ codigo: "7f3k9m2q", titulo })).toBe(ruta);
+    expect(leerCodigo(ruta.slice(3))).toBe("7f3k9m2q");
+  });
+
+  it("no se alarga sin límite", () => {
+    const ruta = rutaPublicacion({ codigo: "7f3k9m2q", titulo: "muy largo ".repeat(7) });
+    expect(ruta.length).toBeLessThan(65);
+    expect(leerCodigo(ruta.slice(3))).toBe("7f3k9m2q");
+  });
+
+  it.each(["", "lampara", "lampara-7f3k9m2", "lampara-7f3k9m2o", "lampara7f3k9m2q", "x-7f3k9m2q'--"])(
+    "«%s» no puede existir",
+    (enlace) => expect(leerCodigo(enlace)).toBeNull(),
+  );
 });

@@ -97,6 +97,138 @@ export type Database = {
           },
         ];
       };
+      categorias: {
+        Row: {
+          id: string;
+          nombre: string;
+          orden: number;
+          icono: string;
+          palabras: string[];
+          palabras_decisivas: string[];
+          clave: string;
+        };
+        Insert: {
+          id: string;
+          nombre: string;
+          orden: number;
+          icono: string;
+          palabras?: string[];
+          palabras_decisivas?: string[];
+        };
+        Update: {
+          id?: string;
+          nombre?: string;
+          orden?: number;
+          icono?: string;
+          palabras?: string[];
+          palabras_decisivas?: string[];
+        };
+        Relationships: [];
+      };
+      publicaciones: {
+        Row: {
+          id: string;
+          codigo: string;
+          vendedor_id: string;
+          titulo: string;
+          descripcion: string | null;
+          precio_centimos: number;
+          moneda: string;
+          categoria_id: string;
+          estado: string;
+          detalle: string | null;
+          fotos: string[];
+          situacion: string;
+          publicada_en: string;
+          vendida_en: string | null;
+          actualizado_en: string;
+          clave_titulo: string;
+          clave_descripcion: string;
+        };
+        Insert: {
+          id?: string;
+          codigo?: string;
+          vendedor_id?: string;
+          titulo: string;
+          descripcion?: string | null;
+          precio_centimos: number;
+          moneda?: string;
+          categoria_id: string;
+          estado: string;
+          detalle?: string | null;
+          fotos: string[];
+          situacion?: string;
+          publicada_en?: string;
+          vendida_en?: string | null;
+          actualizado_en?: string;
+        };
+        Update: {
+          id?: string;
+          codigo?: string;
+          vendedor_id?: string;
+          titulo?: string;
+          descripcion?: string | null;
+          precio_centimos?: number;
+          moneda?: string;
+          categoria_id?: string;
+          estado?: string;
+          detalle?: string | null;
+          fotos?: string[];
+          situacion?: string;
+          publicada_en?: string;
+          vendida_en?: string | null;
+          actualizado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "publicaciones_categoria_id_fkey";
+            columns: ["categoria_id"];
+            isOneToOne: false;
+            referencedRelation: "categorias";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "publicaciones_vendedor_id_fkey";
+            columns: ["vendedor_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      favoritos: {
+        Row: {
+          usuario_id: string;
+          publicacion_id: string;
+          creado_en: string;
+        };
+        Insert: {
+          usuario_id?: string;
+          publicacion_id: string;
+          creado_en?: string;
+        };
+        Update: {
+          usuario_id?: string;
+          publicacion_id?: string;
+          creado_en?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "favoritos_publicacion_id_fkey";
+            columns: ["publicacion_id"];
+            isOneToOne: false;
+            referencedRelation: "publicaciones";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "favoritos_usuario_id_fkey";
+            columns: ["usuario_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -104,7 +236,32 @@ export type Database = {
         Args: { p_nombre: string; p_distrito_id: string; p_terminos_version: string };
         Returns: string;
       };
-      activar_ventas: { Args: never; Returns: string };
+      buscar_publicaciones: {
+        Args: {
+          p_texto?: string;
+          p_categoria?: string;
+          p_estados?: string[];
+          p_distrito?: string;
+          p_precio_min?: number;
+          p_precio_max?: number;
+          p_cerca_de?: string;
+          p_orden?: string;
+          p_limite?: number;
+        };
+        Returns: {
+          codigo: string;
+          titulo: string;
+          precio_centimos: number;
+          estado: string;
+          situacion: string;
+          fotos: string[];
+          vendedor_id: string;
+          distrito_id: string;
+          distrito: string;
+          parcial: boolean;
+          total: number;
+        }[];
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

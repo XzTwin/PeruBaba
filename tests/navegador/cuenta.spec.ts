@@ -33,14 +33,25 @@ test("una persona nueva toca Vender, crea su cuenta y llega a Vender", async ({ 
   await expect(page).toHaveURL("/vender");
   await expect(page.getByText("Listo, Marisol. Ya tienes tu cuenta.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Quiero vender" }).click();
-  await expect(page.getByText("Listo, ya puedes vender")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Pronto vas a publicar desde aquí" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Empieza por las fotos" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Ir a mi perfil" }).click();
+  await page.goto("/perfil");
   await expect(page.getByRole("heading", { level: 1, name: "Marisol Prueba" })).toBeVisible();
   await expect(page.getByText("San Juan de Miraflores, Lima")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Todavía no publicas nada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¿Tienes algo que ya no usas?" })).toBeVisible();
+});
+
+test("recuerda el distrito que eligió antes de tener cuenta", async ({ page }) => {
+  const correo = correoNuevo();
+  await page.goto("/");
+  await page.getByLabel("¿En qué distrito estás?").selectOption({ label: "Barranco" });
+  await page.getByRole("button", { name: "Ver", exact: true }).click();
+  await expect(page.getByText("Barranco y alrededores")).toBeVisible();
+  await page.goto("/entrar");
+  await pedirCodigo(page, correo);
+  await escribirCodigo(page, await codigoDe(correo));
+  await expect(page).toHaveURL("/bienvenida");
+  await expect(page.getByLabel("Tu distrito").locator("option:checked")).toHaveText("Barranco");
 });
 
 test("quien ya tiene cuenta vuelve a donde estaba", async ({ page }, info) => {

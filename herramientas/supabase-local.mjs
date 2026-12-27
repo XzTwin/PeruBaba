@@ -11,12 +11,15 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
+import { sembrarProductos } from "./productos-demo.mjs";
+
 // Van antes de cargar Supabase Lite, que las lee al arrancar.
 process.env.EXPERIMENTAL_STORAGE = "1";
 process.env.DO_NOT_TRACK = "1";
 
 const { App, InMemoryEmailDriver, SUPABASE_AUTH_HELPERS_SQL } = await import("@supabase/lite");
 const { createPgliteConnection } = await import("@supabase/lite/pglite");
+const { pg_trgm } = await import("@electric-sql/pglite/contrib/pg_trgm");
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -30,6 +33,8 @@ const ROLES = `
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
+  create schema extensions;
+  grant usage on schema extensions to anon, authenticated, service_role;
 `;
 const PERMISOS_DE_FABRICA = `
   grant usage on schema public, auth, storage to anon, authenticated, service_role;
@@ -39,6 +44,8 @@ const PERMISOS_DE_FABRICA = `
 /** Guarda las fotos en memoria. Se borran al apagar. No distingue versiones. */
 class FotosEnMemoria {
   driver = new Map();
+  /** Las de los productos de ejemplo: se dibujan la primera vez que alguien las mira. */
+  porDibujar = new Map();
   #clave = (bucket, ruta) => `${bucket}/${ruta}`;
 
   #metadatos(objeto) {
@@ -53,8 +60,14 @@ class FotosEnMemoria {
     };
   }
 
-  #buscar(bucket, ruta) {
-    const objeto = this.driver.get(this.#clave(bucket, ruta));
+  async #buscar(bucket, ruta) {
+    const clave = this.#clave(bucket, ruta);
+    const dibujar = this.porDibujar.get(ruta);
+    if (dibujar && bucket === "publicaciones" && !this.driver.has(clave)) {
+      const { datos, tipo } = await dibujar();
+      await this.uploadObject(bucket, ruta, null, datos, tipo, "max-age=31536000");
+    }
+    const objeto = this.driver.get(clave);
     if (!objeto) throw Object.assign(new Error("Object not found"), { status: 404 });
     return objeto;
   }
@@ -76,7 +89,7 @@ class FotosEnMemoria {
   }
 
   async getObject(bucket, ruta) {
-    const objeto = this.#buscar(bucket, ruta);
+    const objeto = await this.#buscar(bucket, ruta);
     return {
       metadata: this.#metadatos(objeto),
       httpStatusCode: 200,
@@ -85,21 +98,22 @@ class FotosEnMemoria {
   }
 
   async headObject(bucket, ruta) {
-    return this.#metadatos(this.#buscar(bucket, ruta));
+    return this.#metadatos(await this.#buscar(bucket, ruta));
   }
 
   async copyObject(bucket, ruta, _version, otroBucket, otraRuta) {
-    const objeto = this.#buscar(bucket, ruta);
+    const objeto = await this.#buscar(bucket, ruta);
     this.driver.set(this.#clave(otroBucket, otraRuta), objeto);
     return { httpStatusCode: 200, eTag: objeto.etag, lastModified: objeto.fecha };
   }
 
   async deleteObject(bucket, ruta) {
     this.driver.delete(this.#clave(bucket, ruta));
+    this.porDibujar.delete(ruta);
   }
 
   async deleteObjects(bucket, rutas) {
-    for (const ruta of rutas) this.driver.delete(this.#clave(bucket, ruta));
+    for (const ruta of rutas) await this.deleteObject(bucket, ruta);
   }
 
   async privateAssetUrl(bucket, ruta) {
@@ -123,7 +137,7 @@ async function leerMigraciones() {
  * @param {{ semillas?: boolean, sitio?: string }} [opciones]
  */
 export async function crearSupabaseLocal({ semillas = true, sitio = "http://localhost:3000" } = {}) {
-  const connection = await createPgliteConnection({});
+  const connection = await createPgliteConnection({ pgliteOptions: { extensions: { pg_trgm } } });
   await connection.driver.exec(ROLES);
   await connection.driver.exec(SUPABASE_AUTH_HELPERS_SQL);
   const correos = new InMemoryEmailDriver();
@@ -157,7 +171,8 @@ export async function crearSupabaseLocal({ semillas = true, sitio = "http://loca
     storage: { enabled: true },
     options: { drivers: { email: correos } },
   });
-  app._storageAdapter = new FotosEnMemoria();
+  const fotos = new FotosEnMemoria();
+  app._storageAdapter = fotos;
 
   await app.ensureSystemSchema();
   await connection.driver.exec(PERMISOS_DE_FABRICA);
@@ -172,17 +187,18 @@ export async function crearSupabaseLocal({ semillas = true, sitio = "http://loca
       throw new Error(`Falló la migración ${archivo}: ${error.message}`, { cause: error });
     }
   }
-  if (semillas) {
-    await connection.driver.exec(await readFile(path.join(RAIZ, "supabase", "seed.sql"), "utf8"));
-  }
-  await connection.clearSchemaCache();
-
   /** Ejecuta SQL como dueño de la base. Solo para preparar pruebas. */
   const sql = async (texto, parametros) =>
     (await connection.driver.query(texto, parametros)).rows;
 
+  if (semillas) {
+    await connection.driver.exec(await readFile(path.join(RAIZ, "supabase", "seed.sql"), "utf8"));
+    fotos.porDibujar = await sembrarProductos(sql);
+  }
+  await connection.clearSchemaCache();
+
   return {
-    atender: crearAtencion({ app, correos, sql }),
+    atender: crearAtencion({ app, correos, sql, fotos }),
     clavePublica: CLAVE_PUBLICA,
     claveSecreta: CLAVE_SECRETA,
     sql,
@@ -220,7 +236,7 @@ const CUENTAS_GOOGLE = [
 ];
 
 /** Agrega a Supabase Lite lo que le falta para parecerse a la nube. */
-function crearAtencion({ app, correos, sql }) {
+function crearAtencion({ app, correos, sql, fotos }) {
   const codigosGoogle = new Map();
 
   const pedirInterno = (ruta, datos) =>
@@ -308,11 +324,29 @@ function crearAtencion({ app, correos, sql }) {
     return url.pathname.startsWith("/rest/v1/") ? conFechasDeLaNube(respuesta) : respuesta;
   }
 
+  // Las fotos públicas no pasan por la base, así que no hacen fila con lo demás.
+  async function mostrarFoto(url) {
+    const [, bucket, ruta] = url.pathname.match(/^\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/);
+    const foto = await fotos.getObject(bucket, decodeURIComponent(ruta)).catch(() => null);
+    if (!foto) return responderJson({ statusCode: "404", error: "not_found" }, 400);
+    return new Response(foto.body, {
+      headers: {
+        "content-type": foto.metadata.mimetype,
+        "content-length": String(foto.metadata.contentLength),
+        "cache-control": foto.metadata.cacheControl,
+      },
+    });
+  }
+
   // Esta base tiene una sola conexión. Si dos pedidos se cruzan y uno falla, al
   // deshacer lo suyo deshace también lo que el otro estaba guardando: por ejemplo,
   // borra la sesión de quien acaba de entrar. En la nube no pasa. Aquí van de a uno.
   let ultimo = Promise.resolve();
   return (request) => {
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname.startsWith("/storage/v1/object/public/")) {
+      return mostrarFoto(url);
+    }
     const respuesta = ultimo.then(() => atender(request));
     ultimo = respuesta.catch(() => {});
     return respuesta;

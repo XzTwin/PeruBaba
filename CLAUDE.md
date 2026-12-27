@@ -14,7 +14,7 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
   Luego: commit, resumen de lo nuevo, cómo probarlo y qué no se pudo probar.
 - El README es la carta de presentación para reclutadores: al cerrar una fase, actualiza su estado, sus
   cifras y sus capturas (`npm run capturas`). Que no prometa nada que no funcione.
-- El repositorio va a ser público: nada privado en archivos ni commits. Subir solo cuando lo pida.
+- El repositorio es público: nada privado en archivos ni commits. Subir solo cuando lo pida.
 - Preguntar solo si cambia el producto, cuesta dinero o no se puede deshacer.
 - Textos en español de Perú, tuteo, sin jerga. Los mensajes dicen qué pasó y qué hacer.
 - Fuera del MVP: pagos, comisiones, delivery, app nativa, subastas y publicidad.
@@ -35,7 +35,14 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 
 - El botón de Google se oculta dentro de Facebook e Instagram: Google lo bloquea ahí.
 - Mensajes y Perfil invitan a entrar en vez de obligar. Salir cierra la sesión solo en ese equipo.
-- Los perfiles no aparecen en Google.
+- Las publicaciones pueden aparecer en Google; los perfiles no.
+- Para vender primero se entra, porque las fotos suben mientras se escribe. El borrador vive en el celular
+  30 días. «Quiero vender» se activa solo al publicar por primera vez.
+- Lo vendido se sigue viendo por su enlace y en el perfil, pero no al buscar. Lo pausado, solo su dueño.
+- Una búsqueda nueva conserva solo el distrito. El distrito de quien no tiene cuenta va en una cookie y
+  queda elegido al registrarse.
+- El corazón de favoritos está solo dentro de la publicación, no en las tarjetas.
+- «Escribirle» abre un aviso hasta la fase D (`acciones-comprador.tsx`).
 - Cambiar el nombre: `src/lib/marca.ts`, `supabase/templates/codigo.html`, los asuntos en
   `supabase/config.jsonc` y `npm run imagenes`.
 
@@ -48,6 +55,7 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - `obtenerSesion()` lanza error si Supabase no responde. No tratar una caída como «sin cuenta».
 - Todo destino `volver` pasa por `rutaInterna()`.
 - Validación con Zod en `validaciones.ts` y otra vez en la base. Si cambias una, cambia la otra.
+- Fotos de productos: `album.ts` las prepara de a una y las sube en dos tamaños (`fotos.ts`).
 - Áreas táctiles de 44 px, contraste AA, nada se corta a 320 px ni con letra al 130 %.
 
 ## Base de datos
@@ -55,22 +63,31 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - Cada tabla lleva RLS y permisos escritos a mano. Lo público y lo privado van en tablas separadas.
 - Funciones de apoyo en el esquema `interno`. Las `security definer` llevan `set search_path = ''`.
 - Usa `real` y no `numeric` en números que lee la app: en la demo, `numeric` llega como texto.
+- Las categorías viven en la base, con su ícono y las palabras que las sugieren.
+- Búsqueda: `buscar_publicaciones`. `interno.clave` escribe el texto como suena; si la cambias,
+  `ejemplos.test.ts` comprueba que cada palabra de un título lleve a su publicación.
 - `tipos.ts` se actualiza a mano con cada migración hasta enlazar el proyecto de la nube.
 
 ## Pruebas
 
-- `tests/unidad`, `tests/base` (permisos) y `tests/navegador` (Edge, celular y escritorio).
+- `tests/unidad`, `tests/base` (permisos y búsqueda) y `tests/navegador` (Edge, celular y escritorio).
 - No hay Docker: `herramientas/supabase-local.mjs` imita a Supabase con una sola conexión y atiende
   los pedidos de uno en uno. Es solo para la demo y las pruebas.
 - Dos pruebas no pueden usar la misma cuenta demo a la vez: un código nuevo anula el anterior.
 - Compara `url.pathname`: `**/perfil` también coincide con `/entrar?volver=/perfil`.
 - `caida.ts` apaga la base para todos; corre al final.
+- `publicacion.spec.ts` elimina una publicación: pasa una sola vez por cada encendido del servidor.
+- GitHub corre todo en cada cambio (`.github/workflows/revisar.yml`), con más tiempo de espera.
+- `npm run cronometro` mide la meta de 30 segundos para publicar. En la fase B tomó unos 20.
 - Para no compilar cada vez: `npm run servidor:pruebas` y, en otra ventana, `SERVIDOR_ENCENDIDO=1`.
 
 ## Pendiente
 
-- Por probar: botón «Compartir», correos reales, Google real, un Android de verdad y WhatsApp real.
-- B: «Quiero vender» se activa solo al publicar por primera vez. Cronometrar la meta de 30 segundos.
-- E: borrar cuenta y sus fotos, Libro de Reclamaciones (leer antes los numerales 24.4 y 24.5 del DL 1729).
+- Por probar: el pipeline (corre recién al subir), botón «Compartir», correos reales, Google real, un
+  Android de verdad y WhatsApp real.
+- C: al sumar los datos de la ropa, volver a correr `npm run cronometro`.
+- E: borrar cuenta y sus fotos; borrar las fotos que se subieron y nunca se publicaron; tope de
+  publicaciones y fotos por cuenta; Libro de Reclamaciones (leer antes los numerales 24.4 y 24.5 del DL
+  1729).
 - Antes de abrir: captcha al pedir el código, Resend, planes de pago de Supabase y Vercel, abogado y
   búsqueda del nombre en Indecopi.

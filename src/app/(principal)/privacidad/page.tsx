@@ -20,7 +20,12 @@ const DATOS = [
   {
     dato: "Tus publicaciones y reseñas",
     para: "Vender, comprar y saber en quién confiar.",
-    ve: "Cualquiera.",
+    ve: "Cualquiera, también quien llega desde Google. Lo que pones en pausa, solo tú y nosotros.",
+  },
+  {
+    dato: "Tus favoritos",
+    para: "Que encuentres después lo que guardaste.",
+    ve: "Solo tú y nosotros.",
   },
   {
     dato: "Tus chats",
@@ -102,13 +107,17 @@ export default function Privacidad() {
           Mientras tengas tu cuenta. Si la cierras, borramos tu perfil, tus fotos y tus
           publicaciones. Conservamos solo lo que la ley nos obliga a guardar, como los reclamos.
         </p>
+        <p>
+          Si dejas una publicación a medias, lo que escribiste queda solo en tu celular, hasta por 30
+          días. Las fotos suben mientras escribes, para que publicar sea rápido.
+        </p>
       </section>
 
       <section>
         <h2>5. Cookies</h2>
         <p>
-          Usamos solo las necesarias para mantener tu sesión abierta. No usamos cookies de publicidad
-          ni de seguimiento.
+          Las usamos para dos cosas: mantener tu sesión abierta y recordar el distrito que elegiste
+          para ver lo que está cerca. No usamos cookies de publicidad ni de seguimiento.
         </p>
       </section>
 
@@ -129,7 +138,8 @@ export default function Privacidad() {
         <h2>7. Cómo los protegemos</h2>
         <p>
           La información viaja cifrada, cada persona solo puede cambiar lo suyo y no usamos
-          contraseñas que alguien pueda robarte. Si ocurriera un problema de seguridad que te afecte,
+          contraseñas que alguien pueda robarte. A tus fotos les quitamos la ubicación que guarda la
+          cámara. Si ocurriera un problema de seguridad que te afecte,
           te avisaremos.
         </p>
       </section>

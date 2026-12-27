@@ -68,11 +68,13 @@ test("avisa si el archivo elegido no es una foto", async ({ page }) => {
   await expect(page.getByText("No pudimos abrir esa foto.")).toBeVisible();
 });
 
-test("activa las ventas desde el perfil con un toque", async ({ page }) => {
+test("puede guardar sin cambiar nada y volver a editar", async ({ page }) => {
   await crearCuenta(page);
-  await page.getByRole("button", { name: "Quiero vender" }).click();
-  await expect(page).toHaveURL("/vender");
-  await expect(page.getByRole("heading", { name: "Pronto vas a publicar desde aquí" })).toBeVisible();
+  for (const vez of ["primera", "segunda"]) {
+    await page.getByRole("link", { name: "Editar", exact: true }).click();
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page, vez).toHaveURL("/perfil");
+  }
 });
 
 test("el perfil público muestra lo que da confianza y nada privado", async ({ page }) => {
@@ -84,6 +86,7 @@ test("el perfil público muestra lo que da confianza y nada privado", async ({ p
   await expect(main.getByText("Los Olivos, Lima")).toBeVisible();
   await expect(main.getByText("Suele responder en minutos")).toBeVisible();
   await expect(main.getByText("desde marzo de 2026")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Lámpara de mesa azul" })).toBeVisible();
   expect(await page.content()).not.toContain("rosa@demo.test");
 });
 

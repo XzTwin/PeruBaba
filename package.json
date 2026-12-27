@@ -18,6 +18,7 @@
     "revisar": "npm run lint && npm run tipos && npm run test",
     "imagenes": "node herramientas/imagenes.mjs",
     "capturas": "node herramientas/capturas.mjs",
+    "cronometro": "node herramientas/cronometro.mjs",
     "servidor:pruebas": "node herramientas/servidor-pruebas.mjs"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
+    "sharp": "^0.35.6",
     "supabase": "^3.8.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5.9.3",

@@ -20,6 +20,8 @@ const TITULOS: Record<Motivo | "general", string> = {
   vender: "Para vender, primero entra",
   mensajes: "Entra para ver tus mensajes",
   perfil: "Entra o crea tu cuenta",
+  guardar: "Entra para guardarlo",
+  escribir: "Entra para escribirle",
 };
 
 export function PasoCorreo({

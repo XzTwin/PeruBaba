@@ -2,12 +2,17 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { PUERTO } from "./herramientas/puertos-pruebas.mjs";
 
+// Las computadoras de GitHub son más lentas y a veces se traban.
+const EN_GITHUB = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: "tests/navegador",
   outputDir: "test-results",
-  timeout: 45_000,
+  timeout: EN_GITHUB ? 90_000 : 45_000,
+  expect: { timeout: EN_GITHUB ? 15_000 : 5_000 },
+  retries: EN_GITHUB ? 1 : 0,
   fullyParallel: true,
-  workers: 6,
+  workers: EN_GITHUB ? 3 : 6,
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PUERTO}`,

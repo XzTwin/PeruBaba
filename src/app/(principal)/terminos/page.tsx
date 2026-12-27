@@ -123,8 +123,9 @@ export default function Terminos() {
       <section>
         <h2>10. Tus fotos y textos</h2>
         <p>
-          Siguen siendo tuyos. Nos das permiso para mostrarlos en {MARCA.nombre} y en la vista previa
-          cuando alguien comparte el enlace. El permiso termina cuando los borras.
+          Siguen siendo tuyos. Nos das permiso para mostrarlos en {MARCA.nombre}, en la vista previa
+          cuando alguien comparte el enlace y en buscadores como Google. El permiso termina cuando
+          los borras.
         </p>
       </section>
 

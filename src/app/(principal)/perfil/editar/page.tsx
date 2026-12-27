@@ -6,11 +6,14 @@ import { FormularioPerfil } from "@/components/formulario-perfil";
 import { Skeleton } from "@/components/ui/skeleton";
 import { obtenerDistritos } from "@/lib/datos/distritos";
 import { urlFotoPerfil } from "@/lib/datos/perfiles";
+import { rutaInterna } from "@/lib/rutas";
 import { exigirPerfil } from "@/lib/sesion";
 
 export const metadata: Metadata = { title: "Editar perfil" };
 
-export default function EditarPerfil() {
+type Props = PageProps<"/perfil/editar">;
+
+export default function EditarPerfil({ searchParams }: Props) {
   return (
     <div className="contenedor max-w-xl pt-4 md:pt-12">
       <div className="mb-7 flex items-center gap-1">
@@ -18,13 +21,13 @@ export default function EditarPerfil() {
         <h1 className="text-3xl font-extrabold">Editar perfil</h1>
       </div>
       <Suspense fallback={<Cargando />}>
-        <Contenido />
+        <Contenido searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Contenido() {
+async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
   const perfil = await exigirPerfil("/perfil/editar", "perfil");
 
   return (
@@ -39,7 +42,7 @@ async function Contenido() {
         distritoId: perfil.distrito.id,
         fotoUrl: urlFotoPerfil(perfil.foto_path),
       }}
-      volver="/perfil"
+      volver={rutaInterna((await searchParams).volver, "/perfil")}
     />
   );
 }

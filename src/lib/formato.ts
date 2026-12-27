@@ -13,6 +13,32 @@ export function formatearPrecio(centimos: number) {
   return `S/\u00a0${soles}`;
 }
 
+/**
+ * Entiende cómo escribe la gente un precio: "1500", "S/ 1,500", "1.500", "25.50".
+ * Devuelve céntimos, o null si no se entiende.
+ */
+export function leerPrecio(texto: string) {
+  const limpio = texto.replace(/s\/\.?|soles|\s/gi, "");
+  const partes = /^(\d+|\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/.exec(limpio);
+  if (!partes) return null;
+  const soles = Number(partes[1].replace(/[.,]/g, ""));
+  return soles * 100 + Number((partes[2] ?? "").padEnd(2, "0"));
+}
+
+const enLima = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" });
+const diaEnLima = (fecha: Date) => Date.parse(enLima.format(fecha)) / 86_400_000;
+
+/** "hoy", "ayer", "hace 3 días", "hace 2 semanas", "en octubre de 2026" */
+export function formatearHace(fecha: string, ahora = new Date()) {
+  const dias = diaEnLima(ahora) - diaEnLima(new Date(fecha));
+  if (dias <= 0) return "hoy";
+  if (dias === 1) return "ayer";
+  if (dias < 7) return `hace ${dias} días`;
+  if (dias < 14) return "hace una semana";
+  if (dias < 31) return `hace ${Math.floor(dias / 7)} semanas`;
+  return `en ${formatearMes(fecha)}`;
+}
+
 /** "diciembre de 2026" */
 export function formatearMes(fecha: string) {
   return mesYAnio.format(new Date(fecha));

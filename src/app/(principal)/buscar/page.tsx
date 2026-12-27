@@ -1,29 +1,156 @@
 import { BinocularsIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { Aviso } from "@/components/aviso";
+import { Buscador } from "@/components/buscador";
+import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
 import { EstadoVacio } from "@/components/estado-vacio";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  leerFiltros,
+  POR_PAGINA,
+  quedanMas,
+  rutaBuscar,
+  type Filtros,
+} from "@/lib/busqueda";
+import { obtenerCategorias } from "@/lib/datos/categorias";
+import { obtenerDistritos } from "@/lib/datos/distritos";
+import { buscarPublicaciones } from "@/lib/datos/publicaciones";
 
-export const metadata: Metadata = { title: "Buscar" };
+import { Explorador } from "./explorador";
+import { VerMas } from "./ver-mas";
 
-export default function Buscar() {
+type Props = PageProps<"/buscar">;
+
+/** "«bicicleta» en Lince", "Hogar cerca de Surco", "Todo lo que se vende" */
+async function describirBusqueda({ texto, categoria, distrito, cercanos }: Filtros) {
+  const [categorias, distritos] = await Promise.all([obtenerCategorias(), obtenerDistritos()]);
+  const que = texto ? `«${texto}»` : categorias.find(({ id }) => id === categoria)?.nombre;
+  const donde = distritos.find(({ id }) => id === distrito)?.nombre;
+  return [
+    que ?? "Todo lo que se vende",
+    donde && `${cercanos ? "cerca de" : "en"} ${donde}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const filtros = leerFiltros(await searchParams);
+  return {
+    title: await describirBusqueda(filtros),
+    // En Google, solo las categorías: cada búsqueda posible sería una página repetida.
+    robots: filtros.texto ? { index: false } : undefined,
+    alternates: { canonical: rutaBuscar({ categoria: filtros.categoria }) },
+  };
+}
+
+export default function Buscar({ searchParams }: Props) {
   return (
-    <div className="contenedor py-14 md:py-24">
+    <div className="contenedor pt-2 md:pt-8">
+      <Suspense fallback={<Cargando />}>
+        <Contenido searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
+  const filtros = leerFiltros(await searchParams);
+
+  return (
+    <>
+      <div className="max-w-2xl">
+        <Buscador
+          key={filtros.texto}
+          texto={filtros.texto}
+          conservar={{ distrito: filtros.distrito, cercanos: filtros.cercanos ? "1" : undefined }}
+        />
+      </div>
+      <Explorador
+        titulo={await describirBusqueda(filtros)}
+        filtros={filtros}
+        categorias={await obtenerCategorias()}
+        distritos={await obtenerDistritos()}
+      >
+        <Suspense fallback={<CuadriculaCargando cantidad={6} angosta />}>
+          <Resultados filtros={filtros} />
+        </Suspense>
+      </Explorador>
+    </>
+  );
+}
+
+async function Resultados({ filtros }: { filtros: Filtros }) {
+  const { lista, total, parcial } = await buscarPublicaciones(filtros);
+  const { texto, distrito, cercanos } = filtros;
+
+  if (total === 0) {
+    const sinFiltros = rutaBuscar({ texto });
+    const conFiltros = rutaBuscar({ ...filtros, hasta: POR_PAGINA }) !== sinFiltros;
+    return (
       <EstadoVacio
         Icono={BinocularsIcon}
-        titulo="Todavía no hay nada que buscar"
+        nivel="h2"
+        titulo="No encontramos nada así por ahora"
+        className="py-8 md:py-14"
         accion={
-          <Link href="/vender" className={buttonVariants()}>
-            Quiero vender algo
-          </Link>
+          <div className="flex flex-col items-center gap-2">
+            {distrito && !cercanos && (
+              <Link
+                href={rutaBuscar({ ...filtros, cercanos: true })}
+                className={buttonVariants()}
+              >
+                Buscar también cerca
+              </Link>
+            )}
+            <Link
+              href={conFiltros ? sinFiltros : "/buscar"}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {conFiltros ? "Quitar los filtros" : "Ver todo lo que se vende"}
+            </Link>
+          </div>
         }
       >
         <p>
-          Aquí vas a encontrar lo que la gente vende en Lima y Callao, por distrito, precio y
-          estado.
+          {conFiltros
+            ? "Prueba con menos filtros o con otra palabra."
+            : "Prueba con otra palabra, o más corta."}
         </p>
       </EstadoVacio>
-    </div>
+    );
+  }
+
+  return (
+    <>
+      <div role="status" className="mb-4">
+        {parcial ? (
+          <Aviso>Nada tiene todas esas palabras. Esto es lo más parecido.</Aviso>
+        ) : (
+          <p className="text-muted-foreground">
+            {total === 1 ? "1 publicación" : `${total} publicaciones`}
+          </p>
+        )}
+      </div>
+      <Cuadricula lista={lista} nivel="h2" primeras={4} angosta />
+      {quedanMas(filtros, total) && (
+        <VerMas ruta={rutaBuscar({ ...filtros, hasta: filtros.hasta + POR_PAGINA })} />
+      )}
+    </>
+  );
+}
+
+function Cargando() {
+  return (
+    <>
+      <Skeleton className="h-14 max-w-2xl rounded-full" />
+      <Skeleton className="mt-6 h-9 w-60" />
+      <Skeleton className="mt-4 mb-6 h-11 w-full max-w-sm" />
+      <CuadriculaCargando cantidad={8} />
+    </>
   );
 }

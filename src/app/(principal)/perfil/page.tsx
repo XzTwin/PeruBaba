@@ -1,6 +1,7 @@
 import {
   CaretRightIcon,
   EyeIcon,
+  HeartIcon,
   PencilSimpleIcon,
   TagIcon,
   UserCircleIcon,
@@ -10,11 +11,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { BotonCompartir } from "@/components/boton-compartir";
-import { BotonQuieroVender } from "@/components/boton-quiero-vender";
 import { BotonSalir } from "@/components/boton-salir";
 import { CabeceraPerfil, CabeceraPerfilCargando } from "@/components/cabecera-perfil";
+import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
 import { EstadoVacio } from "@/components/estado-vacio";
 import { buttonVariants } from "@/components/ui/button";
+import { obtenerMisPublicaciones } from "@/lib/datos/publicaciones";
 import { MARCA } from "@/lib/marca";
 import { rutaEntrar, rutaPerfilPublico } from "@/lib/rutas";
 import { exigirPerfil, obtenerSesion } from "@/lib/sesion";
@@ -69,45 +71,36 @@ async function Contenido() {
         <BotonCompartir ruta={rutaPublica} titulo={`${perfil.nombre} en ${MARCA.nombre}`} />
       </CabeceraPerfil>
 
-      <section className="mt-10">
-        <h2 className="text-2xl font-bold">Mis publicaciones</h2>
-        {perfil.vende_desde ? (
-          <EstadoVacio
-            Icono={TagIcon}
-            nivel="h3"
-            titulo="Todavía no publicas nada"
-            className="py-8"
-            accion={
-              <Link href="/vender" className={buttonVariants()}>
-                Vender algo
+      <section className="mt-8">
+        <h2 className="sr-only">Tu cuenta</h2>
+        <ul className="divide-y border-y">
+          {[
+            { href: "/favoritos", texto: "Mis favoritos", Icono: HeartIcon },
+            { href: rutaPublica, texto: "Ver mi perfil público", Icono: EyeIcon },
+          ].map(({ href, texto, Icono }) => (
+            <li key={href}>
+              <Link href={href} className="flex min-h-14 items-center gap-3 font-semibold">
+                <Icono aria-hidden className="size-6 text-muted-foreground" />
+                <span className="flex-1">{texto}</span>
+                <CaretRightIcon
+                  aria-hidden
+                  weight="bold"
+                  className="size-4.5 text-muted-foreground"
+                />
               </Link>
-            }
-          >
-            <p>Cuando publiques algo lo verás aquí, para editarlo o marcarlo como vendido.</p>
-          </EstadoVacio>
-        ) : (
-          <EstadoVacio
-            Icono={TagIcon}
-            nivel="h3"
-            titulo="¿Tienes algo que ya no usas?"
-            className="py-8"
-            accion={<BotonQuieroVender />}
-          >
-            <p>Actívalo con un toque. Vendes con esta misma cuenta, sin trámites.</p>
-          </EstadoVacio>
-        )}
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="mt-6 border-t pt-2">
-        <h2 className="sr-only">Tu cuenta</h2>
-        <Link
-          href={rutaPublica}
-          className="-mx-3 flex min-h-14 items-center gap-3 rounded-lg px-3 font-semibold hover:bg-secondary"
-        >
-          <EyeIcon aria-hidden className="size-6 text-muted-foreground" />
-          <span className="flex-1">Ver mi perfil público</span>
-          <CaretRightIcon aria-hidden weight="bold" className="size-4.5 text-muted-foreground" />
-        </Link>
+      <section className="mt-10">
+        <h2 className="mb-5 text-2xl font-bold">Mis publicaciones</h2>
+        <Suspense fallback={<CuadriculaCargando angosta />}>
+          <MisPublicaciones usuarioId={perfil.id} />
+        </Suspense>
+      </section>
+
+      <section className="mt-12 border-t">
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <p className="text-sm text-muted-foreground">
             Entraste con <span className="wrap-anywhere">{sesion.correo}</span>
@@ -116,5 +109,26 @@ async function Contenido() {
         </div>
       </section>
     </>
+  );
+}
+
+async function MisPublicaciones({ usuarioId }: { usuarioId: string }) {
+  const lista = await obtenerMisPublicaciones(usuarioId);
+  if (lista.length > 0) return <Cuadricula lista={lista} primeras={4} angosta />;
+
+  return (
+    <EstadoVacio
+      Icono={TagIcon}
+      nivel="h3"
+      titulo="¿Tienes algo que ya no usas?"
+      className="py-6"
+      accion={
+        <Link href="/vender" className={buttonVariants()}>
+          Vender algo
+        </Link>
+      }
+    >
+      <p>Toma unas fotos y ponle precio. Vendes con esta misma cuenta, sin trámites.</p>
+    </EstadoVacio>
   );
 }

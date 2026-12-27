@@ -26,7 +26,7 @@ export function rutaInterna(
 }
 
 /** Por qué se le pide entrar. Cambia el título de la pantalla. */
-export const MOTIVOS = ["vender", "mensajes", "perfil"] as const;
+export const MOTIVOS = ["vender", "mensajes", "perfil", "guardar", "escribir"] as const;
 export type Motivo = (typeof MOTIVOS)[number];
 
 export function leerMotivo(valor: string | string[] | undefined): Motivo | undefined {
@@ -45,3 +45,25 @@ export function rutaBienvenida(volver: string) {
 }
 
 export const rutaPerfilPublico = (codigo: string) => `/u/${codigo}`;
+
+/**
+ * /p/lampara-de-mesa-azul-7f3k9m2q. Lo que manda es el código del final: el título
+ * está para que se entienda el enlace, y puede cambiar sin romperlo.
+ */
+export function rutaPublicacion({ codigo, titulo }: { codigo: string; titulo: string }) {
+  const texto = titulo
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 50)
+    .replace(/^-|-$/g, "");
+  return `/p/${texto && `${texto}-`}${codigo}`;
+}
+
+export const rutaEditar = (codigo: string) => `/editar/${codigo}`;
+
+/** Los códigos no tienen 0, 1, i, l ni o. Null si el enlace no puede existir. */
+export function leerCodigo(enlace: string) {
+  return /(?:^|-)([2-9a-hjkmnp-z]{8})$/.exec(enlace)?.[1] ?? null;
+}

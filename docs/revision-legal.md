@@ -18,6 +18,8 @@ Están en `src/lib/legal.ts` y aparecen entre corchetes en los textos.
 
 - [ ] ¿Basta con aceptar los textos al crear la cuenta, o hace falta una casilla aparte?
 - [ ] Los datos se guardan en Brasil y pasan por servidores de otros países. ¿Qué hay que declarar?
+- [ ] Las publicaciones se ven sin cuenta y pueden salir en Google, con el nombre, la foto y el distrito
+      de quien vende. ¿Basta con avisarlo en la Política de privacidad?
 - [ ] ¿Hay que inscribir la base de datos de usuarios antes de abrir?
 - [ ] ¿Se puede pedir foto del DNI para el sello «Verificado», borrarla al terminar la revisión y
       guardar solo el resultado, la fecha y una marca irreversible del número?
@@ -34,6 +36,7 @@ Están en `src/lib/legal.ts` y aparecen entre corchetes en los textos.
 **Productos**
 
 - [ ] Revisar la lista de «Qué no se puede publicar».
+- [ ] ¿Qué hacer con fotos copiadas de internet, o donde salen otras personas o menores de edad?
 - [ ] ¿Qué hacer si la policía o la fiscalía pide datos de una cuenta?
 
 ## Cuando cambie el texto

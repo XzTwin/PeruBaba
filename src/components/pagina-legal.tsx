@@ -23,8 +23,8 @@ export function PaginaLegal({
       <Aviso className="mt-6">
         <p>
           <strong>BORRADOR: requiere revisión legal.</strong> Este texto todavía no es definitivo.
-          Lo que dice sobre publicaciones, chat, reseñas y verificación describe funciones que aún
-          no están activas.
+          Lo que dice sobre chats, reseñas, reportes y verificación describe funciones que aún no
+          están activas.
         </p>
       </Aviso>
 

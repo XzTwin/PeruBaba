@@ -5,11 +5,11 @@ internet y lo hace todo desde el celular.
 
 [Summary in English](#in-english)
 
-![La página de inicio de PeruBaba en una computadora y, encima, el perfil de una vendedora verificada en un celular](docs/capturas/portada.jpg)
+![La página de inicio de PeruBaba en una computadora y, encima, una lámpara en venta a 65 soles vista en un celular](docs/capturas/portada.jpg)
 
-**Estado: en construcción, con 1 de 5 fases lista.** Ya puedes entrar, crear tu perfil y ver el de
-otras personas. Todavía no se puede publicar ni chatear. Las personas y los productos de las capturas
-son de ejemplo.
+**Estado: en construcción, con 2 de 5 fases listas.** Ya puedes publicar un producto, buscar, guardar
+favoritos y compartir. Todavía no se puede chatear. Las personas y los productos de las capturas son de
+ejemplo.
 
 ## Por qué existe
 
@@ -21,14 +21,29 @@ busca ganar por dos cosas: **simplicidad y confianza**.
 
 <table>
   <tr>
-    <th width="33%">Entrar sin contraseña</th>
-    <th width="33%">Perfil en un paso</th>
-    <th width="33%">Mirar sin cuenta</th>
+    <th width="33%">Publicar en tres pasos</th>
+    <th width="33%">Buscar con faltas</th>
+    <th width="33%">Ver antes de escribir</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/capturas/vender.png" width="240" alt="Primer paso para vender: cuatro fotos de una bicicleta, con la portada marcada, y el botón Siguiente"></td>
+    <td align="center"><img src="docs/capturas/buscar.png" width="240" alt="Búsqueda de «bentilador», con falta, que encuentra un ventilador de pedestal a 85 soles"></td>
+    <td align="center"><img src="docs/capturas/ficha.png" width="240" alt="Una lámpara en venta: foto grande, precio, distrito, estado y el botón Escribirle a Rosa"></td>
+  </tr>
+  <tr>
+    <td align="center">Las fotos suben mientras escribes lo demás.</td>
+    <td align="center">«bentilador» encuentra ventiladores.</td>
+    <td align="center">Precio, estado, distrito y quién vende.</td>
+  </tr>
+  <tr>
+    <th>Entrar sin contraseña</th>
+    <th>Perfil en un paso</th>
+    <th>Mirar sin cuenta</th>
   </tr>
   <tr>
     <td align="center"><img src="docs/capturas/codigo.png" width="240" alt="Pantalla para escribir el código de seis números que llega al correo"></td>
     <td align="center"><img src="docs/capturas/bienvenida.png" width="240" alt="Formulario con foto opcional, nombre y distrito"></td>
-    <td align="center"><img src="docs/capturas/inicio.png" width="240" alt="Inicio en el celular, con productos de ejemplo y el botón Vender al centro de la barra"></td>
+    <td align="center"><img src="docs/capturas/inicio.png" width="240" alt="Inicio en el celular: buscador, categorías y lo que se vende cerca de Miraflores"></td>
   </tr>
   <tr>
     <td align="center">Llega un código al correo.</td>
@@ -37,8 +52,15 @@ busca ganar por dos cosas: **simplicidad y confianza**.
   </tr>
 </table>
 
-Además, la foto de perfil se comprime en el celular antes de subir y, si se corta internet, la app
-avisa y sigue cuando vuelve.
+Además:
+
+- **Publicar toma unos 20 segundos.** Lo mide `npm run cronometro`, que imita a una persona con tres
+  fotos, un celular lento y 4G. La meta es menos de 30.
+- Los filtros de precio, estado y distrito quedan en el enlace: una búsqueda se puede compartir.
+- Quien vende puede editar, pausar, marcar como vendido o eliminar. Si deja algo a medias, el borrador lo
+  espera 30 días.
+- Las fotos se comprimen en el celular y pierden la ubicación antes de subir.
+- Si se corta internet, la app avisa y sigue cuando vuelve.
 
 ## Lo que decidí
 
@@ -46,8 +68,8 @@ avisa y sigue cuando vuelve.
   por internet y usa un Android de gama media.
 - **Cuándo pedir la cuenta.** Se mira sin registrarse. La cuenta se pide al vender, escribir o guardar,
   y después vuelves a donde estabas.
-- **Cómo se gana la confianza.** El DNI nunca será público, solo podrán reseñarse quienes cerraron una
-  venta, y quien venda algo con detalles tendrá que contarlos.
+- **Cómo se gana la confianza.** Quien vende algo con detalles tiene que contarlos. El DNI nunca será
+  público y solo podrán reseñarse quienes cerraron una venta.
 - **Qué no va en la primera versión.** Pagos, comisiones, delivery y publicidad.
 - **Con qué se construye.** Next.js, TypeScript, Tailwind, shadcn/ui y Supabase.
 
@@ -65,7 +87,8 @@ código y las pruebas. Yo defino qué se construye, reviso lo que entrega y apru
 3. **Se construye por fases.** Cada una cierra solo si compila, sus flujos principales tienen pruebas y se
    ve bien en un celular de 375 px y en una computadora.
 4. **Reviso el código.** También sus comprobaciones automáticas: análisis estático, tipos, permisos de la
-   base y recorridos en el navegador. La siguiente fase empieza cuando apruebo la anterior.
+   base y recorridos en el navegador. Un [pipeline en GitHub Actions](.github/workflows/revisar.yml) las
+   repite con cada cambio. La siguiente fase empieza cuando apruebo la anterior.
 
 Las [decisiones del proyecto](CLAUDE.md) quedan escritas, para que cada fase respete las anteriores.
 
@@ -77,12 +100,17 @@ Las [decisiones del proyecto](CLAUDE.md) quedan escritas, para que cada fase res
 | Diseño | Tailwind CSS 4 y shadcn/ui |
 | Datos y cuentas | Supabase: Postgres, autenticación y archivos |
 | Validación | Zod en el celular y en el servidor, y reglas en la base |
-| Pruebas | Vitest, Playwright y axe |
+| Pruebas | Vitest, Playwright y axe, en GitHub Actions |
 
 Si quieres mirar el código, empieza por aquí:
 
-- **[Permisos en la base de datos](supabase/migrations/20261223180000_base_y_perfiles.sql).** Cada quien
-  cambia solo lo suyo, aunque se salte la web. Lo comprueban [28 pruebas](tests/base/permisos.test.ts).
+- **[Permisos en la base de datos](supabase/migrations).** Cada quien cambia solo lo suyo, aunque se salte
+  la web. Lo comprueban 64 pruebas: [perfiles](tests/base/permisos.test.ts) y
+  [publicaciones](tests/base/publicaciones.test.ts).
+- **[Búsqueda](supabase/migrations/20261227180000_publicaciones.sql).** Compara cómo suenan las palabras y
+  cuánto se parecen, así que perdona tildes, plurales y faltas. Vive en Postgres, sin otro servicio.
+  Tiene [sus propias pruebas](tests/base/buscar.test.ts).
+- **[Fotos](src/lib/album.ts).** Se preparan de a una, para no llenar la memoria del celular, y suben solas.
 - **[Internet lento](src/lib/use-listo.ts).** Lo que escribes mientras la página carga no se pierde.
 - **[Caídas](tests/navegador/caida.ts).** Si la base no responde, la app lo explica y no cierra tu
   sesión.
@@ -90,7 +118,7 @@ Si quieres mirar el código, empieza por aquí:
 - **[Accesibilidad](tests/navegador/pantallas.spec.ts).** La herramienta axe revisa las
   pantallas en celular y computadora, y nada se corta con letra grande.
 
-Hoy pasan 105 pruebas rápidas y 68 recorridos en el navegador.
+Hoy pasan 234 pruebas rápidas y 133 recorridos en el navegador.
 
 ## Pruébala en tu computadora
 
@@ -107,6 +135,7 @@ npm run demo
 2. Toca **Entrar** y escribe `rosa@demo.test`, que ya tiene perfil, o inventa un correo para empezar de
    cero.
 3. El código llega al buzón de prueba: <http://127.0.0.1:54321/buzon>.
+4. Toca **Vender** y publica algo. Sirve cualquier foto.
 
 Los datos se borran al cerrar con `Ctrl + C`.
 
@@ -119,7 +148,9 @@ Los datos se borran al cerrar con `Ctrl + C`.
 | `npm run revisar` | Revisa el código y corre las pruebas rápidas |
 | `npm run test:e2e` | Recorre la app en Microsoft Edge, en tamaño celular y computadora |
 | `npm run imagenes` | Redibuja los íconos y la imagen que se ve en WhatsApp |
+| `npm run servidor:pruebas` | Enciende la app de prueba, que necesitan los dos siguientes |
 | `npm run capturas` | Vuelve a tomar las capturas de esta página |
+| `npm run cronometro` | Mide cuánto toma publicar en un celular lento |
 
 Lo que un abogado debe revisar antes de abrir está en
 [docs/revision-legal.md](docs/revision-legal.md).
@@ -129,7 +160,7 @@ Lo que un abogado debe revisar antes de abrir está en
 ## Lo que sigue
 
 1. ✅ Registro y perfiles
-2. Publicar y explorar
+2. ✅ Publicar y explorar
 3. Ropa y moda
 4. Chat en tiempo real
 5. Ventas, reseñas, reportes y administración
@@ -140,8 +171,9 @@ celulares de verdad y que un abogado revise los textos legales.
 ## In English
 
 PeruBaba is a person-to-person marketplace for Lima, designed for people who have never sold anything
-online. Phase 1 of 5 is done: passwordless sign-in and public profiles, with row-level security,
-accessibility checks and end-to-end tests. It runs locally with sample data and is not live yet.
+online. Phases 1 and 2 of 5 are done: passwordless sign-in, public profiles, three-step listings with
+photos, typo-tolerant search, filters and favorites, with row-level security, accessibility checks and
+end-to-end tests. It runs locally with sample data and is not live yet.
 
 I write the spec, review the plan and the code, and approve each phase before the next one starts. Claude
 Code writes the code and the tests.

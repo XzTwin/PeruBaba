@@ -1,11 +1,26 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { correoNuevo, cuentaDemo, entrarComo, expect, pedirCodigo, test } from "./ayudas";
+import {
+  correoNuevo,
+  crearCuenta,
+  cuentaDemo,
+  entrarComo,
+  expect,
+  fotoDeCelular,
+  pedirCodigo,
+  quieta,
+  test,
+} from "./ayudas";
 
+const LAMPARA = "/p/lampara-de-mesa-azul-dem2aa3x";
 const PUBLICAS = [
   "/",
-  "/buscar",
+  "/buscar?categoria=muebles&distrito=150113&cercanos=1",
+  "/buscar?q=submarino",
+  LAMPARA,
+  "/p/no-existe",
+  "/favoritos",
   "/mensajes",
   "/perfil",
   "/entrar?volver=/vender&motivo=vender",
@@ -14,15 +29,26 @@ const PUBLICAS = [
   "/privacidad",
   "/no-existe",
 ];
-const CON_CUENTA = ["/", "/vender", "/mensajes", "/perfil", "/perfil/editar", "/u/dsaz2mgd"];
+const CON_CUENTA = [
+  "/",
+  "/mensajes",
+  "/favoritos",
+  "/perfil",
+  "/perfil/editar",
+  "/u/dsaz2mgd",
+  LAMPARA,
+];
 
-/** Contraste, nombres para lectores de pantalla, desborde y tamaño para el dedo. */
 async function revisar(page: Page, ruta: string) {
   await page.goto(ruta);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await revisarPantalla(page, ruta);
+}
+
+/** Contraste, nombres para lectores de pantalla, desborde y tamaño para el dedo. */
+async function revisarPantalla(page: Page, ruta: string) {
   await expect(page.getByLabel("Cargando")).toHaveCount(0);
-  // Las animaciones de entrada bajan el contraste mientras duran.
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  await quieta(page);
 
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect.soft(
@@ -31,7 +57,12 @@ async function revisar(page: Page, ruta: string) {
   ).toEqual([]);
 
   const { sobra, chicos } = await page.evaluate(() => {
-    const visibles = [...document.querySelectorAll<HTMLElement>("a, button, input, select")]
+    const visibles = [...document.querySelectorAll<HTMLElement>("a, button, input, select, textarea")]
+      // En una opción se toca todo su recuadro, y en una tarjeta, la tarjeta entera.
+      .map((e) => {
+        const cubreTodo = getComputedStyle(e, "::after").position === "absolute";
+        return e.closest<HTMLElement>(cubreTodo ? "label, article" : "label") ?? e;
+      })
       .map((e) => ({ e, caja: e.getBoundingClientRect(), estilo: getComputedStyle(e) }))
       .filter(({ caja, estilo }) => caja.width > 1 && caja.height > 1 && estilo.display !== "inline");
     return {
@@ -54,7 +85,63 @@ test("las pantallas con cuenta son accesibles y entran en la pantalla", async ({
   test.setTimeout(90_000);
   await entrarComo(page, cuentaDemo(info, "rosa", "diego"));
   for (const ruta of CON_CUENTA) await revisar(page, ruta);
+
+  await page.goto("/perfil");
+  await page.getByRole("article").getByRole("link").first().click();
+  await expect(page.getByRole("heading", { name: "Es tu publicación" })).toBeVisible();
+  await revisarPantalla(page, "su publicación");
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await revisarPantalla(page, "confirmar que elimina");
+  await page.getByRole("button", { name: "No, conservarla" }).click();
+  await page.getByRole("link", { name: "Editar" }).click();
+  await expect(page.getByRole("heading", { name: "Editar publicación" })).toBeVisible();
+  await revisarPantalla(page, "editar publicación");
 });
+
+test("cada paso para vender es accesible y entra en la pantalla", async ({ page }) => {
+  await crearCuenta(page, { volver: "/vender" });
+  const siguiente = page.getByRole("button", { name: "Siguiente" });
+  await siguiente.click();
+  await revisarPantalla(page, "faltan fotos");
+  await page
+    .getByLabel("Elegir fotos del producto")
+    .setInputFiles([await fotoDeCelular(0), await fotoDeCelular(1)]);
+  await expect(page.getByRole("status", { name: /foto/ })).toHaveCount(0);
+  await revisarPantalla(page, "fotos");
+  await siguiente.click();
+  await siguiente.click();
+  await revisarPantalla(page, "faltan datos");
+  await page.getByLabel("¿Qué vendes?").fill("Bicicleta");
+  await page.getByLabel("¿Cuánto pides?").fill("1500");
+  await revisarPantalla(page, "qué es");
+  await siguiente.click();
+  await page.getByText("Con detalles").click();
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await revisarPantalla(page, "último paso");
+});
+
+test("los paneles que se abren encima son accesibles", async ({ page }, info) => {
+  await page.goto(LAMPARA);
+  await page.getByRole("button", { name: "Escribirle a Rosa" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await revisarPantalla(page, "aviso del chat");
+  await page.goto(`${LAMPARA}?foto=2`);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await revisarPantalla(page, "fotos en grande");
+  if (info.project.name !== "celular") return;
+  await page.goto("/buscar?distrito=150113&filtros=1");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await revisarPantalla(page, "filtros");
+});
+
+async function revisarQueEntre(page: Page, letra: string, pantalla: string) {
+  const sobra = await page.evaluate((tamano) => {
+    document.documentElement.style.fontSize = tamano;
+    return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  }, letra);
+  expect.soft(sobra, pantalla).toBeLessThanOrEqual(0);
+}
 
 for (const { caso, ancho, letra } of [
   { caso: "en un celular muy angosto", ancho: 320, letra: "100%" },
@@ -62,20 +149,46 @@ for (const { caso, ancho, letra } of [
 ]) {
   test(`${caso} nada se corta`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 640 });
-    const revisarAncho = async (pantalla: string) => {
-      const sobra = await page.evaluate((tamano) => {
-        document.documentElement.style.fontSize = tamano;
-        return document.documentElement.scrollWidth - document.documentElement.clientWidth;
-      }, letra);
-      expect.soft(sobra, pantalla).toBeLessThanOrEqual(0);
-    };
-    for (const ruta of ["/", "/perfil", "/u/rosaq234", "/privacidad", "/entrar"]) {
+    const revisarAncho = (pantalla: string) => revisarQueEntre(page, letra, pantalla);
+    for (const ruta of [
+      "/",
+      "/buscar?categoria=vehiculos&distrito=150133&cercanos=1&min=10&max=90000",
+      "/buscar?filtros=1",
+      LAMPARA,
+      "/perfil",
+      "/u/rosaq234",
+      "/privacidad",
+      "/entrar",
+    ]) {
       await page.goto(ruta);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // Por etiqueta: con un panel abierto, el título deja de existir para los lectores.
+      await expect(page.locator("h1")).toBeVisible();
       await revisarAncho(ruta);
     }
     await pedirCodigo(page, correoNuevo());
     await revisarAncho("código");
+  });
+
+  test(`${caso} se puede vender sin que nada se corte`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 640 });
+    await crearCuenta(page, { distrito: "San Juan de Lurigancho", volver: "/vender" });
+    const revisarAncho = (pantalla: string) => revisarQueEntre(page, letra, pantalla);
+    const siguiente = page.getByRole("button", { name: "Siguiente" });
+    await revisarAncho("sin fotos");
+    await page.getByLabel("Elegir fotos del producto").setInputFiles(await fotoDeCelular());
+    await expect(page.getByRole("status", { name: /foto/ })).toHaveCount(0);
+    await revisarAncho("fotos");
+    await siguiente.click();
+    await page.getByLabel("¿Qué vendes?").fill("Refrigeradora");
+    await page.getByLabel("¿Cuánto pides?").fill("999999");
+    await revisarAncho("qué es");
+    await siguiente.click();
+    await page.getByText("Con detalles").click();
+    await revisarAncho("último paso");
+    await page.getByLabel("¿Qué detalle tiene?").fill("Tiene una abolladura en la puerta.");
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByRole("heading", { name: "Es tu publicación" })).toBeVisible();
+    await revisarAncho("su publicación");
   });
 }
 
@@ -102,12 +215,10 @@ test("se puede usar con teclado", async ({ page }) => {
   const saltar = page.getByRole("link", { name: "Saltar al contenido" });
   await expect(saltar).toBeFocused();
   await expect(saltar).toBeInViewport();
-  const primerEnlace = page.getByRole("main").getByRole("link").first();
-  await expect(primerEnlace).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(primerEnlace).toBeFocused();
+  await expect(page.getByRole("searchbox")).toBeFocused();
 });
 
 test("si se corta internet, avisa y se recupera", async ({ page, context }) => {
