@@ -118,7 +118,7 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - E: borrar cuenta, con sus fotos y sus chats para ambos; bloquear y reportar un chat; elegir a quién le
   vendió entre quienes le escribieron; borrar las fotos que se subieron y nunca se publicaron; tope de
   publicaciones y fotos por cuenta; Libro de Reclamaciones (leer antes los numerales 24.4 y 24.5 del DL
-  1729).
+  1729); al terminar, quitar de `pagina-legal.tsx` la nota de lo que «aún no está activo».
 - Antes de abrir: captcha al pedir el código, dominio propio, Resend y el reloj de los correos
   (`docs/guia-supabase.md`, pasos 6 a 8), planes de pago de Supabase y Vercel, abogado (incluidos los chats
   y la venta de ropa usada: `docs/revision-legal.md`) y búsqueda del nombre en Indecopi.
