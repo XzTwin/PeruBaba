@@ -13,7 +13,8 @@ export default defineConfig({
   retries: EN_GITHUB ? 1 : 0,
   fullyParallel: true,
   workers: EN_GITHUB ? 3 : 6,
-  reporter: [["list"]],
+  // Con "github", lo que falla se lee en la página de la corrida, sin iniciar sesión.
+  reporter: EN_GITHUB ? [["list"], ["github"]] : [["list"]],
   use: {
     baseURL: `http://localhost:${PUERTO}`,
     // Usa el Edge que ya trae Windows: no hay que descargar otro navegador.

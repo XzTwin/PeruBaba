@@ -78,22 +78,26 @@ function Producto({ conversacion: { producto, titulo, soyVendedor } }: { convers
         width={104}
         height={104}
         unoptimized
-        // Con la letra grande en un celular angosto, importa más el título.
         className={cn(
-          "size-13 shrink-0 rounded-lg bg-muted object-cover @max-[16rem]:hidden",
+          "size-13 shrink-0 rounded-lg bg-muted object-cover",
           situacion !== "activa" && "opacity-60",
         )}
       />
-      <span className="min-w-0 flex-1 leading-snug">
-        <span className="line-clamp-2 font-semibold text-balance wrap-anywhere">{titulo}</span>
-        {situacion !== "activa" && (
-          <span className="block text-sm font-bold">{situacion === "vendida" ? "Vendido" : "En pausa"}</span>
-        )}
+      {/* En un celular angosto o con la letra grande, el precio baja para no partir el título. */}
+      <span className="flex min-w-0 flex-1 items-center gap-x-3 @max-[22rem]:flex-col @max-[22rem]:items-start">
+        <span className="min-w-0 flex-1 leading-snug @max-[22rem]:w-full @max-[22rem]:flex-none">
+          <span className="line-clamp-2 font-semibold text-balance wrap-anywhere @max-[22rem]:line-clamp-1">
+            {titulo}
+          </span>
+          {situacion !== "activa" && (
+            <span className="block text-sm font-bold">{situacion === "vendida" ? "Vendido" : "En pausa"}</span>
+          )}
+        </span>
+        <EtiquetaPrecio
+          centimos={centimos}
+          className="shrink-0 pl-3.5 [--etiqueta-fondo:var(--secondary)] [--etiqueta:2.125rem] @max-[22rem]:pl-2.5 @max-[22rem]:[--etiqueta-cabe:calc(100cqi-6.625rem)] @max-[22rem]:[--etiqueta:1.75rem]"
+        />
       </span>
-      <EtiquetaPrecio
-        centimos={centimos}
-        className="shrink-0 pl-3.5 [--etiqueta-fondo:var(--secondary)] [--etiqueta:2.125rem]"
-      />
     </>
   );
 

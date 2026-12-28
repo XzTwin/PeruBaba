@@ -165,7 +165,13 @@ async function revisarQueEntre(page: Page, letra: string, pantalla: string) {
     document.documentElement.style.fontSize = tamano;
     // El chat y los paneles se desplazan aparte: lo que se sale ahí no ensancha la página.
     const cajas = [document.documentElement, ...document.querySelectorAll(".overflow-y-auto")];
-    return Math.max(...cajas.map((caja) => caja.scrollWidth - caja.clientWidth));
+    // Un precio largo se sale primero de su tarjeta, y recién después de la página.
+    const precios = [...document.querySelectorAll(".etiqueta-precio")];
+    const derecha = (elemento: Element) => elemento.getBoundingClientRect().right;
+    return Math.max(
+      ...cajas.map((caja) => caja.scrollWidth - caja.clientWidth),
+      ...precios.map((precio) => Math.floor(derecha(precio) - derecha(precio.parentElement!))),
+    );
   }, letra);
   expect.soft(sobra, pantalla).toBeLessThanOrEqual(0);
 }
@@ -211,7 +217,8 @@ for (const { caso, ancho, letra } of [
     await revisarAncho("fotos");
     await siguiente.click();
     await page.getByLabel("¿Qué vendes?").fill("Impermeable");
-    await page.getByLabel("¿Cuánto pides?").fill("999999");
+    // El precio más largo que se puede escribir.
+    await page.getByLabel("¿Cuánto pides?").fill("999998.90");
     await revisarAncho("qué es");
     await siguiente.click();
     await page.getByText("Bebé", { exact: true }).click();
@@ -224,6 +231,11 @@ for (const { caso, ancho, letra } of [
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("heading", { name: "Es tu publicación" })).toBeVisible();
     await revisarAncho("su publicación");
+    for (const ruta of ["/", "/ropa"]) {
+      await page.goto(ruta);
+      await expect(page.getByText("S/ 999,998.90").first()).toBeVisible();
+      await revisarAncho(`su tarjeta en ${ruta}`);
+    }
 
     // Y también conversar.
     await page.goto(CASACA);

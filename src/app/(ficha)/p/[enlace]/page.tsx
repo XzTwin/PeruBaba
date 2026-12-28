@@ -109,9 +109,10 @@ async function Contenido({ params }: Pick<Props, "params">) {
       <Galeria fotos={fotos} titulo={titulo} situacion={situacion} ruta={rutaPublicacion(publicacion)} />
 
       <div className="contenedor md:px-0">
+        {/* Un precio largo no tapa el contador de fotos, que está a su derecha. */}
         <EtiquetaPrecio
           centimos={centimos}
-          className="relative z-10 -mt-9 -ml-4 pl-4 [--etiqueta:3.25rem] md:mt-0 md:ml-0 md:pl-5 md:[--etiqueta-fondo:var(--secondary)]"
+          className="relative z-10 -mt-[calc(var(--alto)*0.69)] -ml-4 pl-4 [--etiqueta-cabe:calc(100cqi-5.5rem)] [--etiqueta:3.25rem] md:mt-0 md:ml-0 md:pl-5 md:[--etiqueta-fondo:var(--secondary)]"
         />
         <h1 className="mt-1.5 text-[1.75rem] leading-tight font-extrabold wrap-anywhere md:mt-4 md:text-4xl">
           {titulo}

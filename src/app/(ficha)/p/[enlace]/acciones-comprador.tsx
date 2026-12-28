@@ -26,7 +26,8 @@ import { useCapa } from "@/lib/use-capa";
 import { esquemaMensaje, LARGO_MENSAJE } from "@/lib/validaciones";
 
 const PENDIENTE = "mensaje-al-volver";
-const ancho = "min-w-0 flex-1 px-4";
+// Con la letra grande en un celular angosto, sin el ícono entra la palabra completa.
+const ancho = "min-w-0 flex-1 px-4 @max-[16rem]:[&_svg]:hidden";
 
 type MensajeInicial = { publicacionId: string; id: string; texto: string };
 
@@ -118,7 +119,7 @@ export function AccionesComprador({
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:static md:mt-6 md:border-0 md:p-0">
+      <div className="@container fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:static md:mt-6 md:border-0 md:p-0">
         <BotonGuardar
           publicacionId={publicacionId}
           ruta={ruta}

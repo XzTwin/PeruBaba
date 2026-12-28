@@ -1,5 +1,7 @@
-import { cn } from "@/lib/utils";
+import type { CSSProperties } from "react";
+
 import { formatearPrecio } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 
 /**
  * La firma visual de la app: el precio en una etiqueta blanca que parece
@@ -12,5 +14,13 @@ export function EtiquetaPrecio({
   centimos: number;
   className?: string;
 }) {
-  return <span className={cn("etiqueta-precio", className)}>{formatearPrecio(centimos)}</span>;
+  const precio = formatearPrecio(centimos);
+  return (
+    <span
+      className={cn("etiqueta-precio", className)}
+      style={{ "--letras": precio.length } as CSSProperties}
+    >
+      {precio}
+    </span>
+  );
 }

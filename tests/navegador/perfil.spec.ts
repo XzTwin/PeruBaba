@@ -40,7 +40,9 @@ test("cambia su nombre, su distrito y su foto, y los demás lo ven", async ({ pa
   await page.getByRole("button", { name: "Quitar" }).click();
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(page).toHaveURL("/perfil");
-  await expect(page.getByText("NN", { exact: true }).filter({ visible: true })).toBeVisible();
+  // Solo en el perfil: en computadora, la barra de arriba también muestra las iniciales.
+  const suPerfil = page.getByRole("main");
+  await expect(suPerfil.getByText("NN", { exact: true }).filter({ visible: true })).toBeVisible();
   expect((await page.request.get(url)).ok()).toBe(false);
   await suPagina.reload();
   await expect(suPagina.getByRole("main").getByText("NN")).toBeVisible();

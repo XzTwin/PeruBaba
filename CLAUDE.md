@@ -23,7 +23,7 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 
 - Diseño **Buganvilla**: fucsia `#c2156b` sobre blanco, Gabarito en títulos y Atkinson Hyperlegible en
   textos. El fucsia significa «aquí se toca»; el verde es solo para Verificado. El precio va en una
-  etiqueta blanca recortada sobre la foto (`etiqueta-precio.tsx`).
+  etiqueta blanca recortada sobre la foto (`etiqueta-precio.tsx`), que se achica sola si no entra.
 - Se entra con Google o con un código por correo. No hay contraseñas.
 - Solo Lima y Callao: 50 distritos.
 - Fase D: avisos en el celular y por correo cuando llega un mensaje.
@@ -100,7 +100,9 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - Compara `url.pathname`: `**/perfil` también coincide con `/entrar?volver=/perfil`.
 - `caida.ts` apaga la base para todos; corre al final.
 - `publicacion.spec.ts` elimina una publicación: pasa una sola vez por cada encendido del servidor.
-- GitHub corre todo en cada cambio (`.github/workflows/revisar.yml`), con más tiempo de espera.
+- GitHub corre todo en cada cambio (`.github/workflows/revisar.yml`), con más tiempo de espera. Lo que
+  falla se lee en la página de la corrida, sin iniciar sesión. Allá todo va más lento y en otro orden:
+  para imitarlo, `CI=1`, `TZ=UTC` y solo cuatro núcleos.
 - `npm run cronometro` mide la meta de 30 segundos para publicar: toma unos 20, y una prenda, 23. Con la
   laptop en batería marca unos 5 de más.
 - Capturas y cronómetro van con el servidor recién encendido: las pruebas dejan productos.

@@ -139,25 +139,30 @@
 }
 
 /* La firma de la casa: etiqueta blanca con agujero, recortada sobre la foto.
-   --etiqueta es su altura; lo demás se calcula a partir de ahí. */
+   --etiqueta es la altura que se busca y --etiqueta-cabe, el ancho que hay. Si el precio no
+   entra, la etiqueta se achica lo justo. La cuenta usa --letras, que pone el componente, y lo
+   que mide la cifra más ancha de Gabarito. */
 @utility etiqueta-precio {
   --etiqueta: 2.25rem;
+  --etiqueta-cabe: 100cqi;
+  --letras: 1;
   --etiqueta-fondo: var(--background);
-  --punta: calc(var(--etiqueta) * 0.39);
+  --alto: min(var(--etiqueta), var(--etiqueta-cabe) / (var(--letras) * 0.321 + 0.663));
+  --punta: calc(var(--alto) * 0.39);
 
   display: block;
   width: max-content;
-  height: var(--etiqueta);
-  padding-right: calc(var(--etiqueta) * 0.75);
+  height: var(--alto);
+  padding-right: calc(var(--alto) * 0.75);
   font-family: var(--font-heading);
-  font-size: calc(var(--etiqueta) * 0.583);
+  font-size: calc(var(--alto) * 0.583);
   font-weight: 800;
-  line-height: calc(var(--etiqueta) * 1.14);
+  line-height: calc(var(--alto) * 1.14);
   white-space: nowrap;
   background: radial-gradient(
     circle at calc(100% - var(--punta) * 0.93) 50%,
-    transparent 0 calc(var(--etiqueta) * 0.083),
-    var(--etiqueta-fondo) calc(var(--etiqueta) * 0.1)
+    transparent 0 calc(var(--alto) * 0.083),
+    var(--etiqueta-fondo) calc(var(--alto) * 0.1)
   );
   clip-path: polygon(
     0 0,
