@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Política de privacidad" };
 const DATOS = [
   {
     dato: "Tu correo",
-    para: "Entrar a tu cuenta y avisarte de tus mensajes.",
+    para: "Entrar a tu cuenta y avisarte de los mensajes que no leíste.",
     ve: "Solo tú y nosotros.",
   },
   {
@@ -29,8 +29,13 @@ const DATOS = [
   },
   {
     dato: "Tus chats",
-    para: "Que se pongan de acuerdo.",
-    ve: "Solo quienes conversan. Si alguien reporta el chat, revisamos una copia de los últimos mensajes.",
+    para: "Que se pongan de acuerdo. Un programa busca teléfonos y enlaces para avisarte de posibles estafas.",
+    ve: "Quienes conversan. Nosotros no los leemos, salvo que alguien reporte el chat: ahí vemos solo una copia de los últimos mensajes.",
+  },
+  {
+    dato: "La dirección para avisarte en tu celular",
+    para: "Que te enteres al momento cuando te escriben. Es opcional y la apagas en Perfil, Avisos.",
+    ve: "Solo nosotros.",
   },
   {
     dato: "La foto de tu DNI",
@@ -92,8 +97,12 @@ export default function Privacidad() {
         <p>
           Con las empresas que hacen funcionar la app, y solo para eso: Supabase guarda la base de
           datos y las fotos en servidores de São Paulo, Brasil; Vercel muestra la web desde
-          servidores en varios países; y Google, si entras con tu cuenta de Google. Esto significa
-          que tus datos salen del Perú.
+          servidores en varios países; Resend envía los correos de mensajes sin leer; y Google, si
+          entras con tu cuenta de Google. Esto significa que tus datos salen del Perú.
+        </p>
+        <p>
+          Si activas los avisos en tu celular, los entrega la empresa de tu navegador: Google, Apple,
+          Microsoft o Mozilla. Viajan cifrados y ellas no pueden leerlos.
         </p>
         <p>
           También los entregamos cuando una autoridad lo pide con una orden válida. No los vendemos
@@ -104,8 +113,9 @@ export default function Privacidad() {
       <section>
         <h2>4. Cuánto tiempo los guardamos</h2>
         <p>
-          Mientras tengas tu cuenta. Si la cierras, borramos tu perfil, tus fotos y tus
-          publicaciones. Conservamos solo lo que la ley nos obliga a guardar, como los reclamos.
+          Mientras tengas tu cuenta. Si la cierras, borramos tu perfil, tus fotos, tus publicaciones
+          y tus chats, que también dejará de ver la otra persona. Conservamos solo lo que la ley nos
+          obliga a guardar, como los reclamos.
         </p>
         <p>
           Si dejas una publicación a medias, lo que escribiste queda solo en tu celular, hasta por 30
@@ -139,8 +149,7 @@ export default function Privacidad() {
         <p>
           La información viaja cifrada, cada persona solo puede cambiar lo suyo y no usamos
           contraseñas que alguien pueda robarte. A tus fotos les quitamos la ubicación que guarda la
-          cámara. Si ocurriera un problema de seguridad que te afecte,
-          te avisaremos.
+          cámara. Si ocurriera un problema de seguridad que te afecte, te avisaremos.
         </p>
       </section>
 

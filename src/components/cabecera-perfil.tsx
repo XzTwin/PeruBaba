@@ -1,9 +1,10 @@
 import { ClockIcon, MapPinIcon } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
 
-import { urlFotoPerfil, type Perfil } from "@/lib/datos/perfiles";
+import type { Perfil } from "@/lib/datos/perfiles";
 import { describirRespuesta, formatearMes } from "@/lib/formato";
 import { MARCA } from "@/lib/marca";
+import { urlFotoPerfil } from "@/lib/url-fotos";
 
 import { FotoPerfil } from "./foto-perfil";
 import { ResumenResenas } from "./resumen-resenas";

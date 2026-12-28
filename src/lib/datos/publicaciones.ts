@@ -6,12 +6,11 @@ import { cache } from "react";
 import { datosDeTarjeta, type Elegidos } from "@/lib/atributos";
 import type { Filtros } from "@/lib/busqueda";
 import type { Categoria } from "@/lib/categorias";
-import { SUPABASE_URL } from "@/lib/entorno";
 import type { Estado, Situacion } from "@/lib/estados";
 import { formatearHace } from "@/lib/formato";
-import { BUCKET_FOTOS, NOMBRE_DE_FOTO, rutasDeFoto } from "@/lib/fotos";
 import { obtenerSesion } from "@/lib/sesion";
 import { crearClientePublico, crearClienteServidor } from "@/lib/supabase/servidor";
+import { leerFoto, type Foto } from "@/lib/url-fotos";
 
 import { obtenerCategorias } from "./categorias";
 import { COLUMNAS_PERFIL, etiquetaPerfil, type Perfil } from "./perfiles";
@@ -19,8 +18,6 @@ import { COLUMNAS_PERFIL, etiquetaPerfil, type Perfil } from "./perfiles";
 /** Todas las listas. Se renuevan cuando alguien publica, edita o vende algo. */
 export const ETIQUETA_PUBLICACIONES = "publicaciones";
 export const etiquetaPublicacion = (codigo: string) => `publicacion:${codigo}`;
-
-export type Foto = { nombre: string; grande: string; mini: string; ancho: number; alto: number };
 
 /** Lo justo para una tarjeta. */
 export type Resumen = {
@@ -51,19 +48,6 @@ export type Publicacion = {
   atributos: Elegidos;
   vendedor: Perfil;
 };
-
-function leerFoto(vendedorId: string, nombre: string): Foto {
-  const [, ancho, alto] = NOMBRE_DE_FOTO.exec(nombre) ?? [];
-  const { grande, mini } = rutasDeFoto(vendedorId, nombre);
-  const base = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_FOTOS}`;
-  return {
-    nombre,
-    grande: `${base}/${grande}`,
-    mini: `${base}/${mini}`,
-    ancho: Number(ancho),
-    alto: Number(alto),
-  };
-}
 
 type FilaResumen = {
   codigo: string;

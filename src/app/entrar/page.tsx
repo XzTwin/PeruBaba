@@ -7,8 +7,8 @@ import { MarcoEntrada } from "@/components/marco-entrada";
 import { Skeleton } from "@/components/ui/skeleton";
 import { googleEstaActivo } from "@/lib/datos/entrada";
 import { esNavegadorIntegrado } from "@/lib/navegador-integrado";
-import { leerMotivo, rutaInterna } from "@/lib/rutas";
-import { obtenerSesion } from "@/lib/sesion";
+import { leerMotivo, rutaBienvenida, rutaInterna } from "@/lib/rutas";
+import { obtenerMiPerfil, obtenerSesion } from "@/lib/sesion";
 
 import { FormularioEntrar } from "./formulario-entrar";
 
@@ -32,7 +32,8 @@ export default function Entrar({ searchParams }: PageProps<"/entrar">) {
 async function Contenido({ searchParams }: Pick<PageProps<"/entrar">, "searchParams">) {
   const { volver, motivo, error } = await searchParams;
   const destino = rutaInterna(volver);
-  if (await obtenerSesion()) redirect(destino);
+  // Quien entró pero no completó su perfil todavía no puede hacer lo que vino a hacer.
+  if (await obtenerSesion()) redirect((await obtenerMiPerfil()) ? destino : rutaBienvenida(destino));
 
   const userAgent = (await headers()).get("user-agent") ?? "";
   const google = !(await googleEstaActivo())

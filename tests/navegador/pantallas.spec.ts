@@ -36,22 +36,28 @@ const PUBLICAS = [
 const CON_CUENTA = [
   "/",
   "/mensajes",
+  "/mensajes/dem3aa2x",
+  "/mensajes/zzzzzzzz",
   "/favoritos",
   "/perfil",
   "/perfil/editar",
+  "/perfil/avisos",
   "/u/dsaz2mgd",
   LAMPARA,
 ];
 
 async function revisar(page: Page, ruta: string) {
   await page.goto(ruta);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // En escritorio, la lista de mensajes y la conversación tienen cada una el suyo.
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await revisarPantalla(page, ruta);
 }
 
 /** Contraste, nombres para lectores de pantalla, desborde y tamaño para el dedo. */
 async function revisarPantalla(page: Page, ruta: string) {
   await expect(page.getByLabel("Cargando")).toHaveCount(0);
+  // Un aviso que se está yendo a mitad de la revisión daría un contraste falso.
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
   await quieta(page);
 
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -89,6 +95,14 @@ test("las pantallas con cuenta son accesibles y entran en la pantalla", async ({
   test.setTimeout(90_000);
   await entrarComo(page, cuentaDemo(info, "rosa", "diego"));
   for (const ruta of CON_CUENTA) await revisar(page, ruta);
+
+  if (info.project.name === "celular") {
+    // Trae un teléfono y un enlace de afuera.
+    await revisar(page, "/mensajes/dem3aa3x");
+    await page.getByRole("button", { name: /pago-al-toque/ }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await revisarPantalla(page, "aviso antes de salir");
+  }
 
   await page.goto("/perfil");
   await page.getByRole("article").getByRole("link").first().click();
@@ -134,9 +148,9 @@ test("cada paso para vender es accesible y entra en la pantalla", async ({ page 
 
 test("los paneles que se abren encima son accesibles", async ({ page }, info) => {
   await page.goto(LAMPARA);
-  await page.getByRole("button", { name: "Escribirle a Rosa" }).click();
+  await page.getByRole("link", { name: "Escribirle a Rosa" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await revisarPantalla(page, "aviso del chat");
+  await revisarPantalla(page, "escribirle a quien vende");
   await page.goto(`${LAMPARA}?foto=2`);
   await expect(page.getByRole("dialog")).toBeVisible();
   await revisarPantalla(page, "fotos en grande");
@@ -149,7 +163,9 @@ test("los paneles que se abren encima son accesibles", async ({ page }, info) =>
 async function revisarQueEntre(page: Page, letra: string, pantalla: string) {
   const sobra = await page.evaluate((tamano) => {
     document.documentElement.style.fontSize = tamano;
-    return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    // El chat y los paneles se desplazan aparte: lo que se sale ahí no ensancha la página.
+    const cajas = [document.documentElement, ...document.querySelectorAll(".overflow-y-auto")];
+    return Math.max(...cajas.map((caja) => caja.scrollWidth - caja.clientWidth));
   }, letra);
   expect.soft(sobra, pantalla).toBeLessThanOrEqual(0);
 }
@@ -157,6 +173,7 @@ async function revisarQueEntre(page: Page, letra: string, pantalla: string) {
 for (const { caso, ancho, letra } of [
   { caso: "en un celular muy angosto", ancho: 320, letra: "100%" },
   { caso: "con la letra grande", ancho: 360, letra: "130%" },
+  { caso: "muy angosto y con la letra grande", ancho: 320, letra: "130%" },
 ]) {
   test(`${caso} nada se corta`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 640 });
@@ -207,6 +224,20 @@ for (const { caso, ancho, letra } of [
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("heading", { name: "Es tu publicación" })).toBeVisible();
     await revisarAncho("su publicación");
+
+    // Y también conversar.
+    await page.goto(CASACA);
+    await page.getByRole("link", { name: "Escribirle a Carla" }).click();
+    await revisarAncho("escribirle a quien vende");
+    await page.getByLabel("O escribe tu mensaje").fill(`Llámame al 987654321 ${"o al fijo".repeat(9)}`);
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expect(page.getByRole("log").getByText("Compartiste un contacto")).toBeVisible();
+    await revisarAncho("conversación");
+    for (const ruta of ["/mensajes", "/perfil/avisos"]) {
+      await page.goto(ruta);
+      await expect(page.locator("h1")).toBeVisible();
+      await revisarAncho(ruta);
+    }
   });
 }
 

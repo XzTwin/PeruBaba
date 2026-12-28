@@ -6,8 +6,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { BotonCompartir } from "@/components/boton-compartir";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import type { Foto } from "@/lib/datos/publicaciones";
 import type { Situacion } from "@/lib/estados";
+import type { Foto } from "@/lib/url-fotos";
 import { useCapa } from "@/lib/use-capa";
 import { cn } from "@/lib/utils";
 

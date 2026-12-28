@@ -2,7 +2,6 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
-import { SUPABASE_URL } from "@/lib/entorno";
 import { crearClientePublico } from "@/lib/supabase/servidor";
 
 export const COLUMNAS_PERFIL =
@@ -23,10 +22,6 @@ export type Perfil = {
 };
 
 export const etiquetaPerfil = (codigo: string) => `perfil:${codigo}`;
-
-export function urlFotoPerfil(fotoPath: string | null) {
-  return fotoPath && `${SUPABASE_URL}/storage/v1/object/public/avatares/${fotoPath}`;
-}
 
 /** Perfil que ve cualquiera. Se guarda unos minutos y se renueva al editarlo. */
 export async function obtenerPerfilPublico(codigo: string): Promise<Perfil | null> {

@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Tapaba la barra de abajo en el celular. Los errores se siguen mostrando.
   devIndicators: false,
+  // El reloj de los correos llama a cada rato: en la demo llenaría la ventana.
+  logging: { incomingRequests: { ignore: [/^\/api\/avisos/] } },
   experimental: {
     // Detecta cuando se corta internet, avisa y reintenta al volver.
     useOffline: true,

@@ -4,24 +4,26 @@
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import {
-  abrir,
-  CELULAR,
-  entrar,
-  fotosDeBicicleta,
-  navegador,
-  pedirCodigo,
-} from "./navegar.mjs";
+import { abrir, CELULAR, entrar, fotosDeBicicleta, navegador } from "./navegar.mjs";
 
 const CARPETA = fileURLToPath(new URL("../docs/capturas/", import.meta.url));
 const ESCRITORIO = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 };
+
+/** Next descarta sin leer algunas páginas que pide por adelantado: la red nunca queda libre. */
+const fotosListas = () =>
+  [...document.images].every((foto) => {
+    const { width, top, left } = foto.getBoundingClientRect();
+    const seVe = width > 0 && top < innerHeight && left < innerWidth;
+    return foto.complete || !seVe;
+  });
 
 /** Abre una pantalla como la vería una persona y devuelve la foto. */
 async function capturar(tamano, preparar) {
   const pagina = await abrir(tamano);
   await preparar(pagina);
-  await pagina.waitForLoadState("networkidle");
+  await pagina.waitForFunction(fotosListas);
   await pagina.evaluate(() => document.fonts.ready);
+  await pagina.waitForTimeout(500);
   const foto = await pagina.screenshot();
   await pagina.context().close();
   return `data:image/png;base64,${foto.toString("base64")}`;
@@ -35,7 +37,7 @@ async function inicio(pagina) {
 }
 
 async function vender(pagina) {
-  await entrar(pagina, "diego@demo.test");
+  await entrar(pagina, "fiorella@demo.test");
   await pagina.goto("/vender");
   await pagina
     .getByLabel("Elegir fotos del producto")
@@ -57,17 +59,28 @@ async function datos(pagina) {
   await pagina.getByRole("heading", { name: "Unos datos más" }).waitFor();
 }
 
+async function chat(pagina) {
+  await entrar(pagina, "diego@demo.test");
+  await pagina.goto("/mensajes/dem3aa2x");
+  await pagina.getByRole("button", { name: "Ahora no" }).click();
+}
+
+async function alerta(pagina) {
+  await entrar(pagina, "rosa@demo.test");
+  await pagina.goto("/mensajes/dem3aa3x");
+}
+
 const ropa = (pagina) => pagina.goto("/ropa");
 const buscar = (pagina) => pagina.goto("/buscar?q=bentilador");
 const ficha = (pagina) => pagina.goto("/p/x-dem2aa3x");
-const codigo = (pagina) => pedirCodigo(pagina, "rosa@demo.test");
 
-const inicioGrande = await capturar(ESCRITORIO, inicio);
-const chicas = Object.fromEntries(
-  await Promise.all(
-    Object.entries({ vender, buscar, ficha, ropa, datos, codigo }).map(
-      async ([nombre, preparar]) => [nombre, await capturar(CELULAR, preparar)],
-    ),
+const [inicioGrande, fichaChica] = await Promise.all([
+  capturar(ESCRITORIO, inicio),
+  capturar(CELULAR, ficha),
+]);
+const chicas = await Promise.all(
+  Object.entries({ vender, buscar, chat, alerta, ropa, datos }).map(
+    async ([nombre, preparar]) => [nombre, await capturar(CELULAR, preparar)],
   ),
 );
 
@@ -75,7 +88,7 @@ const borde = "box-shadow:0 0 0 1px #e6dce2";
 const portada = `
   <body style="margin:0;width:1000px;height:650px;position:relative;overflow:hidden;background:#fbe9f1">
     <img src="${inicioGrande}" style="position:absolute;left:44px;top:44px;width:800px;border-radius:12px;${borde}">
-    <img src="${chicas.ficha}" style="position:absolute;right:44px;bottom:36px;width:226px;border-radius:24px;${borde},0 16px 40px #231a2133">
+    <img src="${fichaChica}" style="position:absolute;right:44px;bottom:36px;width:226px;border-radius:24px;${borde},0 16px 40px #231a2133">
   </body>`;
 const celular = (foto) => `
   <body style="margin:0;width:242px;background:transparent">
@@ -86,7 +99,7 @@ await mkdir(CARPETA, { recursive: true });
 const pagina = await navegador.newPage({ deviceScaleFactor: 2 });
 for (const [archivo, html, width, height] of [
   ["portada.jpg", portada, 1000, 650],
-  ...Object.entries(chicas).map(([nombre, foto]) => [`${nombre}.png`, celular(foto), 242, 522]),
+  ...chicas.map(([nombre, foto]) => [`${nombre}.png`, celular(foto), 242, 522]),
 ]) {
   await pagina.setViewportSize({ width, height });
   await pagina.setContent(`<!doctype html>${html}`);

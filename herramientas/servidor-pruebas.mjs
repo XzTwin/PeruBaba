@@ -16,14 +16,13 @@ const SITIO = `http://localhost:${PUERTO}`;
 const local = await encenderSupabaseLocal({
   puerto: PUERTO_SUPABASE,
   sitio: SITIO,
+  minutosParaCorreo: 0,
 });
 
 const env = {
   ...process.env,
   CARPETA_NEXT: ".next-pruebas",
-  NEXT_PUBLIC_SITE_URL: SITIO,
-  NEXT_PUBLIC_SUPABASE_URL: local.url,
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: local.clavePublica,
+  ...local.entorno,
   NEXT_PUBLIC_BUZON_DEMO: "",
 };
 

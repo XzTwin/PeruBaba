@@ -58,6 +58,26 @@ test("si la base no responde al publicar, no se pierde nada", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1, name: "Olla arrocera" })).toBeVisible();
 });
 
+test("si la base no responde al escribir un mensaje, no se pierde", async ({ page }) => {
+  await crearCuenta(page, { volver: "/p/laptop-dem2aa4x", llegaA: "/p/laptop-dem2aa4x" });
+  await page.getByRole("link", { name: "Escribirle a Luis" }).click();
+  await page.getByRole("button", { name: "¿Sigue disponible?" }).click();
+  await expect(page.getByRole("log").getByText("Enviado")).toBeVisible();
+
+  await base("cortar");
+  await page.getByLabel("Escribe tu mensaje", { exact: true }).fill("La quiero");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("No se envió.")).toBeVisible();
+  await base("devolver");
+  // El celular cerró la pestaña y la vuelve a abrir.
+  await page.reload();
+  await expect(page.getByRole("log").getByText("La quiero")).toBeVisible();
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByText("No se envió.")).toHaveCount(0);
+  await expect(page.getByRole("log").getByText("La quiero")).toHaveCount(1);
+  await expect(page.getByRole("log").getByText("Enviado")).toBeVisible();
+});
+
 test("si la base no responde, quien no tiene cuenta puede mirar", async ({ page }) => {
   await base("cortar");
   await page.goto("/");

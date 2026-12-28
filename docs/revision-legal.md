@@ -25,6 +25,15 @@ Están en `src/lib/legal.ts` y aparecen entre corchetes en los textos.
       guardar solo el resultado, la fecha y una marca irreversible del número?
 - [ ] ¿Qué plazos se aplican para responder pedidos y para conservar datos de cuentas cerradas?
 
+**Chats y avisos**
+
+- [ ] Los chats se guardan mientras las dos personas tengan cuenta. Si una la cierra, el chat se borra para
+      ambas. ¿Está bien, o hay que conservarlo un tiempo por si hay una denuncia?
+- [ ] Un programa busca teléfonos y enlaces en los mensajes para mostrar un aviso. Nadie los lee. ¿Basta con
+      decirlo en la Política de privacidad?
+- [ ] El correo de «mensajes sin leer» viene activado, se apaga con un toque y muestra el último mensaje.
+      ¿Hay que pedir permiso antes?
+
 **Consumidor (Ley 29571 y Libro de Reclamaciones)**
 
 - [ ] ¿Qué responsabilidad tiene la plataforma en ventas entre personas, sin cobros ni comisiones?

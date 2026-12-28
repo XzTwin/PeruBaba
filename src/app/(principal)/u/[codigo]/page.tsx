@@ -10,11 +10,12 @@ import { CabeceraPerfil, CabeceraPerfilCargando } from "@/components/cabecera-pe
 import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
 import { EstadoVacio } from "@/components/estado-vacio";
 import { buttonVariants } from "@/components/ui/button";
-import { obtenerPerfilPublico, urlFotoPerfil } from "@/lib/datos/perfiles";
+import { obtenerPerfilPublico } from "@/lib/datos/perfiles";
 import { obtenerPublicacionesDe } from "@/lib/datos/publicaciones";
 import { MARCA } from "@/lib/marca";
 import { rutaPerfilPublico } from "@/lib/rutas";
 import { obtenerSesion } from "@/lib/sesion";
+import { urlFotoPerfil } from "@/lib/url-fotos";
 
 type Props = PageProps<"/u/[codigo]">;
 

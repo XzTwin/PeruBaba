@@ -84,9 +84,27 @@ export type Database = {
         ];
       };
       perfiles_privados: {
-        Row: { id: string; terminos_version: string; terminos_aceptados_en: string };
-        Insert: { id: string; terminos_version: string; terminos_aceptados_en?: string };
-        Update: { id?: string; terminos_version?: string; terminos_aceptados_en?: string };
+        Row: {
+          id: string;
+          terminos_version: string;
+          terminos_aceptados_en: string;
+          avisos_correo: boolean;
+          correo_enviado_en: string | null;
+        };
+        Insert: {
+          id: string;
+          terminos_version: string;
+          terminos_aceptados_en?: string;
+          avisos_correo?: boolean;
+          correo_enviado_en?: string | null;
+        };
+        Update: {
+          id?: string;
+          terminos_version?: string;
+          terminos_aceptados_en?: string;
+          avisos_correo?: boolean;
+          correo_enviado_en?: string | null;
+        };
         Relationships: [
           {
             foreignKeyName: "perfiles_privados_id_fkey";
@@ -330,6 +348,50 @@ export type Database = {
           },
         ];
       };
+      // Solo se leen. Se escriben con las funciones de abajo.
+      conversaciones: {
+        Row: {
+          id: string;
+          codigo: string;
+          publicacion_id: string | null;
+          titulo: string;
+          comprador_id: string;
+          vendedor_id: string;
+          mensajes: number;
+          leidos_comprador: number;
+          leidos_vendedor: number;
+          creada_en: string;
+          ultimo_en: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      mensajes: {
+        Row: {
+          id: string;
+          conversacion_id: string;
+          numero: number;
+          autor_id: string;
+          texto: string;
+          enviado_en: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      dispositivos: {
+        Row: {
+          endpoint: string;
+          persona_id: string;
+          clave: string;
+          secreto: string;
+          guardado_en: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -369,6 +431,82 @@ export type Database = {
       opciones_en_venta: {
         Args: Record<never, never>;
         Returns: { categoria_id: string; atributo_id: string; opcion_id: string; total: number }[];
+      };
+      escribir_a_vendedor: {
+        Args: { p_publicacion: string; p_id: string; p_texto: string };
+        Returns: string;
+      };
+      enviar_mensaje: {
+        Args: { p_conversacion: string; p_id: string; p_texto: string };
+        Returns: { numero: number; enviado_en: string }[];
+      };
+      marcar_leidos: {
+        Args: { p_conversacion: string; p_hasta: number };
+        Returns: undefined;
+      };
+      mis_mensajes_sin_leer: { Args: Record<never, never>; Returns: number };
+      mis_conversaciones: {
+        Args: { p_codigo?: string };
+        Returns: {
+          id: string;
+          codigo: string;
+          soy_vendedor: boolean;
+          vendedor_id: string;
+          persona_codigo: string;
+          persona_nombre: string;
+          persona_foto: string | null;
+          persona_verificada: boolean;
+          persona_respuesta: number | null;
+          // Vacíos si eliminaron la publicación. El título se conserva.
+          publicacion_id: string | null;
+          publicacion_codigo: string | null;
+          titulo: string;
+          precio_centimos: number | null;
+          situacion: string | null;
+          portada: string | null;
+          mensajes: number;
+          sin_leer: number;
+          leidos_por_la_otra: number;
+          ultimo_texto: string;
+          ultimo_mio: boolean;
+          ultimo_en: string;
+        }[];
+      };
+      guardar_dispositivo: {
+        Args: { p_endpoint: string; p_clave: string; p_secreto: string };
+        Returns: undefined;
+      };
+      quitar_dispositivo: { Args: { p_endpoint: string }; Returns: undefined };
+      avisos_de_mensaje: {
+        Args: { p_mensaje: string };
+        Returns: {
+          endpoint: string;
+          clave: string;
+          secreto: string;
+          conversacion: string;
+          de: string;
+          titulo: string;
+          texto: string;
+        }[];
+      };
+      correos_pendientes: {
+        Args: { p_minutos?: number };
+        Returns: {
+          persona_id: string;
+          correo: string;
+          nombre: string;
+          conversacion_id: string;
+          conversacion: string;
+          de: string;
+          titulo: string;
+          primero: number;
+          texto: string;
+          sin_leer: number;
+        }[];
+      };
+      anotar_correo: {
+        Args: { p_persona: string; p_conversaciones: string[] };
+        Returns: undefined;
       };
     };
     Enums: { [_ in never]: never };

@@ -1,6 +1,6 @@
-# Conectar Supabase, el correo y Google
+# Conectar Supabase, el correo, Google y los avisos
 
-Todo esto es gratis. Las contraseñas y claves secretas se pegan **solo** en las páginas que se
+Todo es gratis, salvo el dominio propio que pide el paso 8. Las contraseñas y claves secretas se pegan **solo** en las páginas que se
 indican: nunca en el chat, en el código ni en git.
 
 ## 1. Crea el proyecto
@@ -79,8 +79,63 @@ Copy-Item .env.example .env.local
 ```
 
 Abre `.env.local` y pon la dirección del proyecto (`https://CODIGO.supabase.co`) y la clave
-**Publishable**, que está en <https://supabase.com/dashboard/project/_/settings/api-keys/>. La clave
-**Secret** no se usa. Luego corre `npm run dev`, entra con tu correo real y con Google.
+**Publishable**, que está en <https://supabase.com/dashboard/project/_/settings/api-keys/>. Luego corre
+`npm run dev` y entra con tu correo real y con Google.
+
+Para que nadie escuche los chats desde afuera, apaga **Allow public access** en
+<https://supabase.com/dashboard/project/_/realtime/settings>. La app usa solo canales privados.
+
+## 7. Avisos en el celular
+
+Este paso y el siguiente son opcionales. Mientras falten, la app no ofrece esos avisos.
+
+1. Crea las dos claves con las que se firman:
+
+   ```powershell
+   npm run claves:avisos
+   ```
+
+2. Copia las dos líneas en `.env.local`. Se crean una sola vez: si cambian, cada persona tendrá que
+   activar sus avisos de nuevo.
+3. Copia también la clave **Secret** de
+   <https://supabase.com/dashboard/project/_/settings/api-keys/> en `SUPABASE_SECRET_KEY`. Con ella se
+   puede leer toda la base: va solo en `.env.local` y en Vercel.
+
+## 8. Correos de mensajes sin leer
+
+Va cuando la web ya esté publicada, porque Supabase tiene que poder llamarla. Resend es gratis hasta 100
+correos al día, pero pide un dominio propio para escribirle a otras personas.
+
+1. En <https://resend.com/domains> agrega tu dominio y sigue los pasos hasta que salga como verificado.
+2. En <https://resend.com/api-keys> crea una clave con permiso **Sending access**.
+3. Inventa una contraseña larga para `CRON_SECRET`. Sirve para que nadie más pueda pedir los envíos:
+
+   ```powershell
+   node -p "require('crypto').randomBytes(32).toString('hex')"
+   ```
+
+4. En Vercel pon `RESEND_API_KEY`, `CRON_SECRET`, `CORREO_REMITENTE` (por ejemplo
+   `PeruBaba <avisos@tudominio.pe>`) y las tres claves del paso 7. Publica la web otra vez.
+5. Activa **pg_cron** en <https://supabase.com/dashboard/project/_/integrations/cron/overview>, y
+   **pg_net** en <https://supabase.com/dashboard/project/_/database/extensions>.
+6. En <https://supabase.com/dashboard/project/_/sql/new> corre esto una sola vez, con tu `CRON_SECRET` y
+   la dirección de tu web:
+
+   ```sql
+   select vault.create_secret('TU-CRON-SECRET', 'clave_avisos');
+
+   select cron.schedule('correos-de-mensajes', '*/5 * * * *', $$
+     select net.http_post(
+       url := 'https://TU-WEB/api/avisos',
+       headers := jsonb_build_object('Authorization', 'Bearer ' || (
+         select decrypted_secret from vault.decrypted_secrets where name = 'clave_avisos'
+       )),
+       timeout_milliseconds := 30000
+     )
+   $$);
+   ```
+
+Para probarlo, escríbete desde otra cuenta y espera un cuarto de hora sin abrir el mensaje.
 
 ## Si un día sale «No pudimos cargar esto»
 

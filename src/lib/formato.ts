@@ -39,6 +39,43 @@ export function formatearHace(fecha: string, ahora = new Date()) {
   return `en ${formatearMes(fecha)}`;
 }
 
+const horaEnLima = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/Lima",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** "10:42 a. m." Se arma a mano: cada navegador la escribe un poco distinto. */
+export function formatearHora(fecha: string) {
+  const [hora, minutos] = horaEnLima.format(new Date(fecha)).split(":");
+  return `${Number(hora) % 12 || 12}:${minutos} ${Number(hora) < 12 ? "a" : "p"}.\u00a0m.`;
+}
+
+const enDia = (opciones: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", ...opciones });
+const diaDeSemana = enDia({ weekday: "long" });
+const diaYMes = enDia({ day: "numeric", month: "long" });
+const enCorto = enDia({ day: "numeric", month: "numeric", year: "2-digit" });
+
+/** Separa los mensajes de un chat: "Hoy", "Ayer", "Lunes 21 de diciembre". */
+export function formatearDia(fecha: string, ahora = new Date()) {
+  const dia = new Date(fecha);
+  const dias = diaEnLima(ahora) - diaEnLima(dia);
+  if (dias <= 0) return "Hoy";
+  if (dias === 1) return "Ayer";
+  const semana = diaDeSemana.format(dia);
+  return `${semana[0].toUpperCase()}${semana.slice(1)} ${diaYMes.format(dia)}`;
+}
+
+/** Lo justo para una lista de chats: "10:42 a. m.", "ayer", "lunes", "21/12/26". */
+export function formatearCuando(fecha: string, ahora = new Date()) {
+  const dia = new Date(fecha);
+  const dias = diaEnLima(ahora) - diaEnLima(dia);
+  if (dias <= 0) return formatearHora(fecha);
+  if (dias === 1) return "ayer";
+  return (dias < 7 ? diaDeSemana : enCorto).format(dia);
+}
+
 /** "diciembre de 2026" */
 export function formatearMes(fecha: string) {
   return mesYAnio.format(new Date(fecha));
@@ -51,14 +88,15 @@ export function iniciales(nombre: string) {
   return elegidas.map((palabra) => [...palabra][0] ?? "").join("").toLocaleUpperCase("es");
 }
 
-/** Tiempo de respuesta en palabras. Null si todavía no hay datos. */
-export function describirRespuesta(minutos: number | null) {
+/** Tiempo de respuesta en palabras. Null si todavía no hay datos. `breve` es para el chat. */
+export function describirRespuesta(minutos: number | null, breve = false) {
   if (minutos === null) return null;
-  if (minutos <= 15) return "Suele responder en minutos";
-  if (minutos <= 60) return "Suele responder en menos de 1 hora";
-  if (minutos < 24 * 60) return `Suele responder en unas ${Math.max(2, Math.round(minutos / 60))} horas`;
-  if (minutos <= 48 * 60) return "Suele responder en un día";
-  return "Suele tardar varios días en responder";
+  const responde = breve ? "Responde" : "Suele responder";
+  if (minutos <= 15) return `${responde} en minutos`;
+  if (minutos <= 60) return `${responde} en menos de 1 hora`;
+  if (minutos < 24 * 60) return `${responde} en unas ${Math.max(2, Math.round(minutos / 60))} horas`;
+  if (minutos <= 48 * 60) return `${responde} en un día`;
+  return `${responde} en varios días`;
 }
 
 /** "4.8 de 5, 23 reseñas" para leer en voz alta. */

@@ -1,4 +1,5 @@
 import {
+  BellIcon,
   CaretRightIcon,
   EyeIcon,
   HeartIcon,
@@ -16,6 +17,7 @@ import { CabeceraPerfil, CabeceraPerfilCargando } from "@/components/cabecera-pe
 import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
 import { EstadoVacio } from "@/components/estado-vacio";
 import { buttonVariants } from "@/components/ui/button";
+import { hayAvisos } from "@/lib/avisos/entorno";
 import { obtenerMisPublicaciones } from "@/lib/datos/publicaciones";
 import { MARCA } from "@/lib/marca";
 import { rutaEntrar, rutaPerfilPublico } from "@/lib/rutas";
@@ -77,6 +79,9 @@ async function Contenido() {
           {[
             { href: "/favoritos", texto: "Mis favoritos", Icono: HeartIcon },
             { href: rutaPublica, texto: "Ver mi perfil público", Icono: EyeIcon },
+            ...(hayAvisos()
+              ? [{ href: "/perfil/avisos", texto: "Avisos", Icono: BellIcon }]
+              : []),
           ].map(({ href, texto, Icono }) => (
             <li key={href}>
               <Link href={href} className="flex min-h-14 items-center gap-3 font-semibold">

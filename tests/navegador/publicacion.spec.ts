@@ -32,15 +32,7 @@ test("muestra todo lo que hay que saber antes de comprar", async ({ page }) => {
   expect(await page.content()).not.toContain("rosa@demo.test");
 
   // Escribir está siempre a la mano, sin bajar.
-  await expect(page.getByRole("button", { name: "Escribirle a Rosa" })).toBeInViewport();
-});
-
-test("mientras no hay chat, lo dice", async ({ page }) => {
-  await page.goto(LAMPARA);
-  await page.getByRole("button", { name: "Escribirle a Rosa" }).click();
-  await expect(page.getByRole("dialog")).toContainText("El chat todavía no está listo");
-  await boton(page, "Entendido").click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Escribirle a Rosa" })).toBeInViewport();
 });
 
 test("las fotos se pasan, se ven en grande y atrás las cierra", async ({ page }, info) => {
@@ -108,7 +100,7 @@ test("quien vende la edita, la pausa, la vende y la elimina", async ({ page, bro
   await expect(page.getByRole("heading", { name: "Ya la vendiste" })).toBeVisible();
   await otra.reload();
   await expect(otra.getByText("Vendido", { exact: true })).toBeVisible();
-  await expect(otra.getByRole("button", { name: /Escribirle/ })).toHaveCount(0);
+  await expect(otra.getByRole("link", { name: /Escribirle/ })).toHaveCount(0);
   await expect(otra.getByRole("link", { name: "Ver cosas parecidas" })).toBeVisible();
   await otra.goto(`/buscar?q=${encodeURIComponent(`${titulo} (oferta)`)}`);
   await expect(otra.getByRole("link", { name: `${titulo} (oferta)` })).toHaveCount(0);
@@ -132,7 +124,7 @@ test("quien vende la edita, la pausa, la vende y la elimina", async ({ page, bro
 test("nadie edita lo que no es suyo", async ({ page }) => {
   await crearCuenta(page);
   await page.goto(LAMPARA);
-  await expect(page.getByRole("button", { name: "Escribirle a Rosa" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Escribirle a Rosa" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Eliminar" })).toHaveCount(0);
   await page.goto("/editar/dem2aa3x");
   await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible();

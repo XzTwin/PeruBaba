@@ -1,6 +1,7 @@
 // Mide cuánto toma publicar con un celular lento y 4G. La meta es menos de 30 segundos.
 // Necesita la app encendida en otra ventana: primero `npm run servidor:pruebas`
-// y después `npm run cronometro`.
+// y después `npm run cronometro`. Con la laptop enchufada: con batería el procesador baja
+// a la mitad y marca unos 5 segundos de más.
 
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

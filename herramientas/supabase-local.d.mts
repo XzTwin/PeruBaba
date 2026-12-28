@@ -12,5 +12,5 @@ type Opciones = { semillas?: boolean; sitio?: string };
 export const CLAVE_PUBLICA: string;
 export function crearSupabaseLocal(opciones?: Opciones): Promise<SupabaseLocal>;
 export function encenderSupabaseLocal(
-  opciones?: Opciones & { puerto?: number },
-): Promise<SupabaseLocal & { url: string }>;
+  opciones?: Opciones & { puerto?: number; minutosParaCorreo?: number },
+): Promise<SupabaseLocal & { url: string; entorno: Record<string, string> }>;

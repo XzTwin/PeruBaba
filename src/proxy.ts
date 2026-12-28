@@ -7,8 +7,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Todo menos los archivos estáticos.
+  // Todo menos los archivos estáticos y lo que no usa la sesión.
   matcher: [
-    "/((?!_next/static|_next/image|ejemplos/|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|api/|avisos.js|ejemplos/|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml)$).*)",
   ],
 };

@@ -57,6 +57,8 @@ export function rutaPublicacion({ codigo, titulo }: { codigo: string; titulo: st
   return `/p/${texto && `${texto}-`}${codigo}`;
 }
 
+export const rutaConversacion = (codigo: string) => `/mensajes/${codigo}`;
+
 export const rutaEditar = (codigo: string) => `/editar/${codigo}`;
 
 /** Los códigos no tienen 0, 1, i, l ni o. Null si el enlace no puede existir. */

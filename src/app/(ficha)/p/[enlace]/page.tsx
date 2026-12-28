@@ -8,15 +8,17 @@ import { Aviso } from "@/components/aviso";
 import { Cuadricula } from "@/components/cuadricula";
 import { EtiquetaPrecio } from "@/components/etiqueta-precio";
 import { FotoPerfil } from "@/components/foto-perfil";
+import { OfrecerAvisos } from "@/components/ofrecer-avisos";
 import { ResumenResenas } from "@/components/resumen-resenas";
 import { SelloVerificado } from "@/components/sello-verificado";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { datosDeTarjeta, describirDatos, nombresDe } from "@/lib/atributos";
+import { clavesDePush } from "@/lib/avisos/entorno";
 import { rutaParecidas } from "@/lib/busqueda";
 import { atributoTipo } from "@/lib/categorias";
 import { obtenerCategorias } from "@/lib/datos/categorias";
-import { urlFotoPerfil } from "@/lib/datos/perfiles";
+import { obtenerCodigoDeConversacion } from "@/lib/datos/mensajes";
 import {
   esFavorita,
   obtenerMiPublicacion,
@@ -28,7 +30,8 @@ import { buscarEstado } from "@/lib/estados";
 import { describirRespuesta, formatearPrecio } from "@/lib/formato";
 import { MARCA } from "@/lib/marca";
 import { leerCodigo, rutaPerfilPublico, rutaPublicacion } from "@/lib/rutas";
-import { obtenerSesion } from "@/lib/sesion";
+import { obtenerMiPerfil, obtenerSesion } from "@/lib/sesion";
+import { urlFotoPerfil } from "@/lib/url-fotos";
 
 import { AccionesComprador } from "./acciones-comprador";
 import { Galeria } from "./galeria";
@@ -178,7 +181,17 @@ async function Acciones({ publicacion }: { publicacion: Publicacion }) {
   const ruta = rutaPublicacion(publicacion);
   const sesion = await obtenerSesion();
   if (sesion?.id === vendedor.id) {
-    return <PanelPropio codigo={codigo} ruta={ruta} situacion={situacion} titulo={titulo} centimos={centimos} />;
+    const claves = clavesDePush();
+    return (
+      <>
+        <PanelPropio codigo={codigo} ruta={ruta} situacion={situacion} titulo={titulo} centimos={centimos} />
+        {claves && situacion === "activa" && (
+          <OfrecerAvisos clave={claves.publica} className="mt-3 rounded-2xl border p-5">
+            ¿Te avisamos cuando te escriban?
+          </OfrecerAvisos>
+        )}
+      </>
+    );
   }
   if (situacion === "vendida") {
     return (
@@ -192,13 +205,19 @@ async function Acciones({ publicacion }: { publicacion: Publicacion }) {
       </div>
     );
   }
+  const [perfil, guardada, conversacion] = await Promise.all([
+    obtenerMiPerfil(),
+    esFavorita(id),
+    obtenerCodigoDeConversacion(id),
+  ]);
   return (
     <AccionesComprador
       publicacionId={id}
       ruta={ruta}
       vendedor={vendedor.nombre.split(" ")[0]}
-      conCuenta={sesion !== null}
-      guardada={await esFavorita(id)}
+      conCuenta={perfil !== null}
+      guardada={guardada}
+      conversacion={conversacion}
     />
   );
 }

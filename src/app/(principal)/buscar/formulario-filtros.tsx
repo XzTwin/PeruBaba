@@ -203,7 +203,7 @@ export function FormularioFiltros({
       </div>
 
       {!alInstante && (
-        <div className="-mx-5 flex gap-3 border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="-mx-5 flex flex-wrap gap-3 border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <Button
             type="button"
             variant="outline"

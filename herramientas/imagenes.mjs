@@ -24,6 +24,14 @@ const icono = ({ esquinas = 0, margen = 0 } = {}) => `
     </g>
   </svg>`;
 
+/** El de la barra de arriba de Android: solo se ve su forma, siempre de un color. */
+const insignia = `
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 56 56" width="100%" height="100%" style="display:block">
+    <mask id="calado"><rect width="64" height="64" fill="#fff"/>
+      <text x="11" y="41.500" font-family="Gabarito" font-weight="800" font-size="27" fill="#000">S/</text></mask>
+    <path mask="url(#calado)" fill="#fff" fill-rule="evenodd" d="M5 14h37l18 18-18 18H5zM47 28a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>
+  </svg>`;
+
 const compartir = `
   <style>
     body{width:1200px;height:630px;display:grid;grid-template-columns:1fr 520px;background:#fff;font-family:Gabarito;font-weight:800}
@@ -41,6 +49,7 @@ const IMAGENES = [
   { archivo: "public/icono-192.png", ancho: 192, html: icono({ esquinas: 15 }) },
   { archivo: "public/icono-512.png", ancho: 512, html: icono({ esquinas: 15 }) },
   { archivo: "public/icono-recortable-512.png", ancho: 512, html: icono({ margen: 0.24 }) },
+  { archivo: "public/insignia.png", ancho: 96, html: insignia },
   { archivo: "src/app/apple-icon.png", ancho: 180, html: icono() },
   { archivo: "src/app/opengraph-image.jpg", ancho: 1200, alto: 630, html: compartir },
 ];

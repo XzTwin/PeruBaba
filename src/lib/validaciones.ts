@@ -32,6 +32,10 @@ export const esquemaPerfil = z.object({
 
 export type ErroresPerfil = Partial<Record<keyof z.input<typeof esquemaPerfil>, string>>;
 
+export const LARGO_MENSAJE = 1000;
+
+export const esquemaMensaje = enParrafos.pipe(z.string().min(1).max(LARGO_MENSAJE));
+
 export const LARGO_TITULO = 70;
 export const LARGO_DETALLE = 300;
 export const LARGO_DESCRIPCION = 1500;

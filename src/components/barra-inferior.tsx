@@ -13,6 +13,8 @@ import { usePathname } from "next/navigation";
 import { useListo } from "@/lib/use-listo";
 import { cn } from "@/lib/utils";
 
+import { ContadorSinLeer } from "./contador-sin-leer";
+
 const SECCIONES = [
   { href: "/", texto: "Inicio", Icono: HouseIcon },
   { href: "/buscar", texto: "Buscar", Icono: MagnifyingGlassIcon },
@@ -49,7 +51,7 @@ function Barra({ ruta }: { ruta: string | null }) {
                 href={href}
                 aria-current={activa ? "page" : undefined}
                 className={cn(
-                  "flex h-(--alto-barra) flex-col items-center justify-end gap-0.5 rounded-lg pb-1.5 text-xs",
+                  "relative flex h-(--alto-barra) flex-col items-center justify-end gap-0.5 rounded-lg pb-1.5 text-xs",
                   activa ? "font-bold text-marca-texto" : "text-muted-foreground",
                   esVender && "font-bold",
                   esVender && !activa && "text-foreground",
@@ -63,6 +65,9 @@ function Barra({ ruta }: { ruta: string | null }) {
                   <Icono aria-hidden weight={activa ? "fill" : "regular"} className="size-6.5" />
                 )}
                 {texto}
+                {href === "/mensajes" && (
+                  <ContadorSinLeer className="absolute top-1 left-1/2 ml-1 ring-2 ring-background" />
+                )}
               </Link>
             </li>
           );

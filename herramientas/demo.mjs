@@ -13,7 +13,7 @@ const SITIO = `http://localhost:${PUERTO}`;
 
 let local;
 try {
-  local = await encenderSupabaseLocal({ sitio: SITIO });
+  local = await encenderSupabaseLocal({ sitio: SITIO, minutosParaCorreo: 1 });
 } catch (error) {
   if (error.code !== "EADDRINUSE") throw error;
   console.error("\nYa hay un Supabase local usando el puerto 54321.");
@@ -25,7 +25,7 @@ console.log(`
   Demo lista para usar. No necesita cuentas ni internet.
 
   App            ${SITIO}
-  Buzón          ${local.url}/buzon   (aquí llegan los códigos para entrar)
+  Buzón          ${local.url}/buzon   (aquí llegan los códigos y los correos)
 
   Para apagarla: Ctrl + C. Los datos se borran al cerrar.
 `);
@@ -38,9 +38,7 @@ const next = spawn(
     stdio: "inherit",
     env: {
       ...process.env,
-      NEXT_PUBLIC_SITE_URL: SITIO,
-      NEXT_PUBLIC_SUPABASE_URL: local.url,
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: local.clavePublica,
+      ...local.entorno,
       NEXT_PUBLIC_BUZON_DEMO: `${local.url}/buzon`,
     },
   },

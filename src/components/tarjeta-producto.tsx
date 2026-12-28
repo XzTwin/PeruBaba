@@ -21,7 +21,7 @@ export function TarjetaProducto({
   const { titulo, centimos, datos, distrito, estado, situacion, portada } = publicacion;
   const enVenta = situacion === "activa";
   return (
-    <article className="relative">
+    <article className="@container relative">
       <Image
         src={portada}
         alt=""
@@ -39,7 +39,14 @@ export function TarjetaProducto({
           {situacion === "vendida" ? "Vendido" : "En pausa"}
         </p>
       )}
-      <EtiquetaPrecio centimos={centimos} className="relative -mt-[1.8rem]" />
+      <EtiquetaPrecio
+        centimos={centimos}
+        className={cn(
+          "relative -mt-[1.8rem]",
+          // «S/ 250,000» no entra en una tarjeta angosta con la letra grande.
+          centimos >= 100_000_00 && "[--etiqueta:min(2.25rem,25cqi)]",
+        )}
+      />
       <Titulo className="mt-0.5 font-sans text-base leading-tight font-semibold text-wrap">
         {/* Toda la tarjeta se puede tocar, pero el lector de pantalla lee un solo enlace. */}
         <Link

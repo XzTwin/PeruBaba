@@ -46,7 +46,16 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
   filtros solo ofrecen lo que tiene algo a la venta.
 - Al vender ropa, el título marca solo la prenda, la talla, la marca y para quién es. El paso «Unos datos
   más» sale solo si la categoría pide datos.
-- «Escribirle» abre un aviso hasta la fase D (`acciones-comprador.tsx`).
+- «Escribirle» ofrece preguntas listas. La cuenta se pide después de elegir y el mensaje se envía solo al
+  volver. Las respuestas rápidas que ya se usaron no se repiten.
+- Sin internet, el mensaje espera y sale al volver la señal. Si se cerró la página, queda guardado y no
+  sale hasta tocar «Reintentar»: horas después, quizá ya no quiere decir eso.
+- Un teléfono o un enlace nunca se bloquea: se advierte a los dos, y los avisos y correos no lo copian.
+- Los avisos se ofrecen cuando ya hay algo que esperar: tras el primer mensaje o en su propia publicación.
+  El navegador pregunta recién si toca «Sí, avísame», y «Ahora no» no se vuelve a preguntar. Se cambian en
+  Perfil > Avisos, y salir de la cuenta los apaga en ese equipo.
+- El correo sale tras 10 minutos sin leer, uno por hora como máximo. Si el servidor no tiene las claves, la
+  app no ofrece avisos.
 - Cambiar el nombre: `src/lib/marca.ts`, `supabase/templates/codigo.html`, los asuntos en
   `supabase/config.jsonc` y `npm run imagenes`.
 
@@ -58,9 +67,11 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
   `useListo()` diga que sí. Así no se pierde lo escrito mientras carga con internet lento.
 - `obtenerSesion()` lanza error si Supabase no responde. No tratar una caída como «sin cuenta».
 - Todo destino `volver` pasa por `rutaInterna()`.
+- La conexión en vivo se corta a cada rato: todo lo que dependa de ella reintenta solo. Sin internet,
+  hasta `pedirClienteNavegador()` puede fallar.
 - Validación con Zod en `validaciones.ts` y otra vez en la base. Si cambias una, cambia la otra.
 - Fotos de productos: `album.ts` las prepara de a una y las sube en dos tamaños (`fotos.ts`).
-- Áreas táctiles de 44 px, contraste AA, nada se corta a 320 px ni con letra al 130 %.
+- Áreas táctiles de 44 px, contraste AA, nada se corta a 320 px con letra al 130 %.
 
 ## Base de datos
 
@@ -74,6 +85,10 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
   `interno.revisar_atributos`: si cambias una, cambia la otra.
 - Búsqueda: `buscar_publicaciones`. `interno.clave` escribe el texto como suena; si la cambias,
   `ejemplos.test.ts` comprueba que cada palabra de un título lleve a su publicación.
+- Solo `interno.agregar_mensaje` inserta mensajes. Llegan en vivo con `realtime.send` al canal privado
+  `persona:<id>`. `realtime.messages` es de Supabase: ahí solo se crea la política, nunca `alter table`.
+- Resend descarta por 24 horas un correo con la misma clave: por eso lleva el número del primer mensaje sin
+  leer (`avisar.ts`).
 - `tipos.ts` se actualiza a mano con cada migración hasta enlazar el proyecto de la nube.
 
 ## Pruebas
@@ -86,8 +101,11 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 - `caida.ts` apaga la base para todos; corre al final.
 - `publicacion.spec.ts` elimina una publicación: pasa una sola vez por cada encendido del servidor.
 - GitHub corre todo en cada cambio (`.github/workflows/revisar.yml`), con más tiempo de espera.
-- `npm run cronometro` mide la meta de 30 segundos para publicar. En la fase C tomó unos 20, y
-  una prenda, 23.
+- `npm run cronometro` mide la meta de 30 segundos para publicar: toma unos 20, y una prenda, 23. Con la
+  laptop en batería marca unos 5 de más.
+- Capturas y cronómetro van con el servidor recién encendido: las pruebas dejan productos.
+- `chat.spec.ts` crea cuentas nuevas en cada prueba. `push.ts` imita los avisos del navegador.
+- `publicarAlgo` necesita un título que sugiera su categoría: «Olla arrocera» sirve, «Tetera» no.
 - No más de 8 navegadores a la vez: con 12 se satura el servidor y fallan pruebas sanas.
 - Next.js conserva oculta la página anterior: busca dentro de `article` o con
   `filter({ visible: true })`.
@@ -95,9 +113,12 @@ El pedido completo está en `docs/encargo.md`: léelo antes de empezar una fase.
 
 ## Pendiente
 
-- Por probar: botón «Compartir», correos reales, Google real, un Android de verdad y WhatsApp real.
-- E: borrar cuenta y sus fotos; borrar las fotos que se subieron y nunca se publicaron; tope de
+- Por probar: botón «Compartir», correos y avisos reales, Google real, un Android y un iPhone de verdad
+  (sobre todo el teclado en el chat) y WhatsApp real.
+- E: borrar cuenta, con sus fotos y sus chats para ambos; bloquear y reportar un chat; elegir a quién le
+  vendió entre quienes le escribieron; borrar las fotos que se subieron y nunca se publicaron; tope de
   publicaciones y fotos por cuenta; Libro de Reclamaciones (leer antes los numerales 24.4 y 24.5 del DL
   1729).
-- Antes de abrir: captcha al pedir el código, Resend, planes de pago de Supabase y Vercel, abogado
-  (incluida la venta de ropa usada: `docs/revision-legal.md`) y búsqueda del nombre en Indecopi.
+- Antes de abrir: captcha al pedir el código, dominio propio, Resend y el reloj de los correos
+  (`docs/guia-supabase.md`, pasos 6 a 8), planes de pago de Supabase y Vercel, abogado (incluidos los chats
+  y la venta de ropa usada: `docs/revision-legal.md`) y búsqueda del nombre en Indecopi.

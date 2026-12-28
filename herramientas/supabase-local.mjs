@@ -11,7 +11,10 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
+import { crearClavesDeAvisos } from "./claves-avisos.mjs";
+import { sembrarConversaciones } from "./conversaciones-demo.mjs";
 import { sembrarProductos } from "./productos-demo.mjs";
+import { crearTiempoReal, ESQUEMA_REALTIME, puedeEscuchar } from "./tiempo-real-local.mjs";
 
 // Van antes de cargar Supabase Lite, que las lee al arrancar.
 process.env.EXPERIMENTAL_STORAGE = "1";
@@ -27,6 +30,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const CLAVE_PUBLICA = "sb_publishable_demo_local_perubaba";
 const CLAVE_SECRETA = "sb_secret_demo_local_perubaba";
 const SECRETO_JWT = "solo-para-pruebas-locales-de-perubaba-0123456789";
+const CLAVE_DEL_RELOJ = "reloj-demo-local-perubaba";
 
 // En la nube, estos roles y permisos ya existen antes de la primera migración.
 const ROLES = `
@@ -176,6 +180,7 @@ export async function crearSupabaseLocal({ semillas = true, sitio = "http://loca
 
   await app.ensureSystemSchema();
   await connection.driver.exec(PERMISOS_DE_FABRICA);
+  await connection.driver.exec(ESQUEMA_REALTIME);
   // Supabase Lite daría acceso total a todas las tablas en el primer pedido y
   // taparía los permisos de las migraciones. Así rigen solo los que escribimos.
   connection.rlsState = "active";
@@ -194,11 +199,35 @@ export async function crearSupabaseLocal({ semillas = true, sitio = "http://loca
   if (semillas) {
     await connection.driver.exec(await readFile(path.join(RAIZ, "supabase", "seed.sql"), "utf8"));
     fotos.porDibujar = await sembrarProductos(sql);
+    await sembrarConversaciones(sql);
   }
   await connection.clearSchemaCache();
 
+  // Esta base tiene una sola conexión. Si dos pedidos se cruzan y uno falla, al
+  // deshacer lo suyo deshace también lo que el otro estaba guardando: por ejemplo,
+  // borra la sesión de quien acaba de entrar. En la nube no pasa. Aquí van de a uno.
+  let ultimo = Promise.resolve();
+  function enFila(tarea) {
+    const resultado = ultimo.then(tarea);
+    ultimo = resultado.catch(() => {});
+    return resultado;
+  }
+
+  const tiempoReal = crearTiempoReal({
+    secreto: SECRETO_JWT,
+    autorizar: (sesion, tema) => enFila(() => puedeEscuchar(connection.driver, sesion, tema)),
+  });
+  // Postgres avisa recién cuando el cambio quedó guardado.
+  await connection.driver.listen("tiempo_real", (id) => {
+    void enFila(async () => {
+      const [aviso] = await sql("select topic, event, payload from realtime.messages where id = $1", [id]);
+      if (aviso) tiempoReal.repartir(aviso);
+    });
+  });
+
   return {
-    atender: crearAtencion({ app, correos, sql, fotos }),
+    atender: crearAtencion({ app, correos, sql, fotos, enFila }),
+    tiempoReal,
     clavePublica: CLAVE_PUBLICA,
     claveSecreta: CLAVE_SECRETA,
     sql,
@@ -208,22 +237,27 @@ export async function crearSupabaseLocal({ semillas = true, sitio = "http://loca
   };
 }
 
+/** Los que traen un código para entrar lo dicen al comienzo del asunto. */
+const leerCodigo = ({ subject }) => subject.match(/^\d{6}/)?.[0] ?? null;
+
 function ultimoCodigo(correos, correo) {
   const mensajes = correos.messages.get(correo.toLowerCase()) ?? [];
-  return mensajes.at(-1)?.subject.match(/\d{6}/)?.[0] ?? null;
+  return mensajes.map(leerCodigo).findLast(Boolean) ?? null;
 }
 
 const responderJson = (datos, status = 200) => Response.json(datos, { status });
 
+const responderHtml = (html) =>
+  new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+
 const responderPagina = (titulo, cuerpo) =>
-  new Response(
+  responderHtml(
     `<!doctype html><html lang="es-PE"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>${titulo}</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1.25rem;color:#231a21}
 h1{font-size:1.5rem}a.cuenta{display:block;padding:1rem;margin:.75rem 0;border:1px solid #ccc;border-radius:.75rem;color:inherit}
 li{margin:.75rem 0}strong{font-size:1.4rem;letter-spacing:.08em}small{color:#62545e}</style>
 <h1>${titulo}</h1>${cuerpo}</html>`,
-    { headers: { "content-type": "text/html; charset=utf-8" } },
   );
 
 const escapar = (texto) =>
@@ -236,7 +270,7 @@ const CUENTAS_GOOGLE = [
 ];
 
 /** Agrega a Supabase Lite lo que le falta para parecerse a la nube. */
-function crearAtencion({ app, correos, sql, fotos }) {
+function crearAtencion({ app, correos, sql, fotos, enFila }) {
   const codigosGoogle = new Map();
 
   const pedirInterno = (ruta, datos) =>
@@ -298,18 +332,45 @@ function crearAtencion({ app, correos, sql, fotos }) {
       .filter((m) => !correo || m.to === correo)
       .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
     if (url.pathname.endsWith(".json")) return responderJson(mensajes);
-    const lista = mensajes.map(
-      (m) => `<li><strong>${escapar(m.subject.match(/\d{6}/)?.[0] ?? "")}</strong><br>${escapar(m.subject)}<br><small>Para ${escapar(m.to)}</small></li>`,
-    );
+    if (url.pathname.endsWith("/ver")) {
+      const elegido = mensajes.find((m) => m.sentAt === url.searchParams.get("enviado"));
+      return elegido ? responderHtml(elegido.html) : responderJson({ error: "no existe" }, 404);
+    }
+    const lista = mensajes.map((m) => {
+      const codigo = leerCodigo(m);
+      const ver = `/buzon/ver?${new URLSearchParams({ correo: m.to, enviado: m.sentAt })}`;
+      return `<li>${codigo ? `<strong>${codigo}</strong><br>` : ""}<a href="${escapar(ver)}">${escapar(m.subject)}</a><br><small>Para ${escapar(m.to)}</small></li>`;
+    });
     return responderPagina(
       "Buzón de prueba",
       lista.length ? `<ul>${lista.join("")}</ul>` : "<p>Todavía no llega ningún correo.</p>",
     );
   }
 
+  /** Hace de Resend, que envía los correos de mensajes sin leer. No repite el mismo intento. */
+  const intentos = new Set();
+  async function recibirCorreo(request) {
+    const intento = request.headers.get("idempotency-key");
+    if (!intentos.has(intento)) await correos.send(await request.json());
+    intentos.add(intento);
+    return responderJson({ id: randomUUID() });
+  }
+
+  /** Hace del servicio que entrega los avisos al navegador. Los guarda como llegan: cifrados. */
+  const avisos = new Map();
+  async function atenderPush(request, buzon) {
+    const recibidos = avisos.get(buzon) ?? [];
+    if (request.method !== "POST") return responderJson(recibidos);
+    const cuerpo = Buffer.from(await request.arrayBuffer()).toString("base64url");
+    avisos.set(buzon, [...recibidos, { cuerpo, cabeceras: Object.fromEntries(request.headers) }]);
+    return new Response(null, { status: 201 });
+  }
+
   async function atender(request) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/buzon")) return mostrarBuzon(url);
+    if (url.pathname === "/resend/emails") return recibirCorreo(request);
+    if (url.pathname.startsWith("/push/")) return atenderPush(request, url.pathname);
 
     if (url.pathname === "/auth/v1/authorize" && url.searchParams.get("provider") === "google") {
       return url.searchParams.has("cuenta") ? volverConCodigo(url) : elegirCuentaGoogle(url);
@@ -321,7 +382,7 @@ function crearAtencion({ app, correos, sql, fotos }) {
       return canjearCodigoGoogle(await request.json());
     }
     const respuesta = await app.fetch(request);
-    return url.pathname.startsWith("/rest/v1/") ? conFechasDeLaNube(respuesta) : respuesta;
+    return url.pathname.startsWith("/rest/v1/") ? comoLaNube(respuesta) : respuesta;
   }
 
   // Las fotos públicas no pasan por la base, así que no hacen fila con lo demás.
@@ -338,44 +399,58 @@ function crearAtencion({ app, correos, sql, fotos }) {
     });
   }
 
-  // Esta base tiene una sola conexión. Si dos pedidos se cruzan y uno falla, al
-  // deshacer lo suyo deshace también lo que el otro estaba guardando: por ejemplo,
-  // borra la sesión de quien acaba de entrar. En la nube no pasa. Aquí van de a uno.
-  let ultimo = Promise.resolve();
   return (request) => {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname.startsWith("/storage/v1/object/public/")) {
       return mostrarFoto(url);
     }
-    const respuesta = ultimo.then(() => atender(request));
-    ultimo = respuesta.catch(() => {});
-    return respuesta;
+    return enFila(() => atender(request));
   };
 }
 
-/** "2026-12-23 13:10:37.345-05" → "2026-12-23T13:10:37.345-05:00", como en la nube. */
-async function conFechasDeLaNube(respuesta) {
+/**
+ * Dos detalles que la nube escribe distinto: las fechas, "2026-12-23 13:10:37-05" →
+ * "2026-12-23T13:10:37-05:00", y los errores, "error: no_disponible" → "no_disponible".
+ */
+async function comoLaNube(respuesta) {
   if (!respuesta.body || !respuesta.headers.get("content-type")?.includes("json")) return respuesta;
-  const texto = (await respuesta.text()).replace(
-    /"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d)"/g,
-    '"$1T$2:00"',
-  );
+  const texto = (await respuesta.text())
+    .replace(/"(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d)"/g, '"$1T$2:00"')
+    .replace('"message":"error: ', '"message":"');
   const headers = new Headers(respuesta.headers);
   headers.delete("content-length");
   return new Response(texto, { status: respuesta.status, headers });
 }
 
+/** Hace de Supabase Cron: le pide a la app que envíe los correos de mensajes sin leer. */
+function encenderReloj(sitio, cada) {
+  const llamar = () =>
+    fetch(`${sitio}/api/avisos`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${CLAVE_DEL_RELOJ}` },
+    }).catch(() => {}); // La app todavía no enciende o ya se apagó.
+  return setInterval(llamar, cada);
+}
+
 /**
  * Enciende el Supabase de prueba en http://127.0.0.1:<puerto>.
  * Solo escucha en esta computadora.
+ *
+ * `minutosParaCorreo`: cuánto espera un mensaje sin leer antes de avisar por correo. Sin eso,
+ * no se envía ninguno.
  */
-export async function encenderSupabaseLocal({ puerto = 54321, ...opciones } = {}) {
+export async function encenderSupabaseLocal({
+  puerto = 54321,
+  minutosParaCorreo,
+  ...opciones
+} = {}) {
   const local = await crearSupabaseLocal(opciones);
   // Las pruebas lo cortan y lo devuelven para ver qué hace la app sin base.
   let cortado = false;
   const servidor = createServer(async (req, res) => {
     if (req.url === "/cortar" || req.url === "/devolver") {
       cortado = req.url === "/cortar";
+      if (cortado) local.tiempoReal.cortar();
       return res.end();
     }
     if (cortado) return req.socket.destroy();
@@ -406,14 +481,38 @@ export async function encenderSupabaseLocal({ puerto = 54321, ...opciones } = {}
       res.writeHead(500).end();
     }
   });
+  servidor.on("upgrade", (req, socket) => {
+    if (cortado || !req.url.startsWith("/realtime/v1/websocket")) return socket.destroy();
+    local.tiempoReal.conectar(req, socket);
+  });
   await new Promise((listo, fallo) => {
     servidor.once("error", fallo);
     servidor.listen(puerto, "127.0.0.1", listo);
   });
+  // Con el puerto 0, la computadora elige uno libre.
+  const url = `http://127.0.0.1:${servidor.address().port}`;
+  const reloj =
+    minutosParaCorreo !== undefined &&
+    encenderReloj(opciones.sitio, Math.max(minutosParaCorreo * 60_000, 2_000));
   return {
     ...local,
-    url: `http://127.0.0.1:${puerto}`,
+    url,
+    /** Todo lo que la app necesita para usar este Supabase. */
+    entorno: {
+      NEXT_PUBLIC_SITE_URL: opciones.sitio,
+      NEXT_PUBLIC_SUPABASE_URL: url,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: CLAVE_PUBLICA,
+      SUPABASE_SECRET_KEY: CLAVE_SECRETA,
+      ...crearClavesDeAvisos(),
+      RESEND_API_KEY: "demo",
+      CORREO_REMITENTE: "PeruBaba <avisos@demo.test>",
+      CRON_SECRET: CLAVE_DEL_RELOJ,
+      AVISOS_DE_PRUEBA: url,
+      MINUTOS_PARA_CORREO: String(minutosParaCorreo ?? ""),
+    },
     cerrar: async () => {
+      clearInterval(reloj);
+      local.tiempoReal.cortar();
       servidor.closeAllConnections();
       await new Promise((listo) => servidor.close(listo));
       await local.cerrar();

@@ -5,9 +5,9 @@ import { BotonAtras } from "@/components/boton-atras";
 import { FormularioPerfil } from "@/components/formulario-perfil";
 import { Skeleton } from "@/components/ui/skeleton";
 import { obtenerDistritos } from "@/lib/datos/distritos";
-import { urlFotoPerfil } from "@/lib/datos/perfiles";
 import { rutaInterna } from "@/lib/rutas";
 import { exigirPerfil } from "@/lib/sesion";
+import { urlFotoPerfil } from "@/lib/url-fotos";
 
 export const metadata: Metadata = { title: "Editar perfil" };
 

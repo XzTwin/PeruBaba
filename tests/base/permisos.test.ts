@@ -96,7 +96,10 @@ describe("crear el perfil", () => {
   });
 
   it("guarda qué versión de los términos se aceptó", async () => {
-    const { data } = await ana.cliente.from("perfiles_privados").select("*").throwOnError();
+    const { data } = await ana.cliente
+      .from("perfiles_privados")
+      .select("id, terminos_version, terminos_aceptados_en")
+      .throwOnError();
     expect(data).toEqual([
       { id: ana.id, terminos_version: "prueba-1", terminos_aceptados_en: expect.any(String) },
     ]);

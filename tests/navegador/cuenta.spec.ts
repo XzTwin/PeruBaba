@@ -62,7 +62,8 @@ test("quien ya tiene cuenta vuelve a donde estaba", async ({ page }, info) => {
   await escribirCodigo(page, await codigoDe(correo));
 
   await expect(page).toHaveURL("/mensajes");
-  await expect(page.getByRole("heading", { name: "Todavía no tienes mensajes" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Mensajes" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Entrar" })).toHaveCount(0);
 });
 
 test("el correo del código se entiende desde la notificación", async ({ page }) => {
