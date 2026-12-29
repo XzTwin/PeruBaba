@@ -78,7 +78,7 @@ export async function permitirAvisos(page: Page) {
 
   return {
     recibidos,
-    /** Espera el siguiente aviso y se lo entrega al navegador, como haría Google. */
+    /** Espera el siguiente aviso y se lo entrega al navegador hasta que lo muestre, como haría Google. */
     async recibir(cuantos: number) {
       await expect.poll(async () => (await recibidos()).length, { timeout: 15_000 }).toBe(cuantos);
       const aviso = (await recibidos()).at(-1)!;
@@ -90,11 +90,16 @@ export async function permitirAvisos(page: Page) {
         }),
       );
       await navegador.send("ServiceWorker.enable");
-      await navegador.send("ServiceWorker.deliverPushMessage", {
+      const entrega = {
         origin: new URL(page.url()).origin,
         registrationId: await registro,
         data: JSON.stringify(aviso),
-      });
+      };
+      // Muy de vez en cuando, Windows no muestra el primero.
+      await expect(async () => {
+        await navegador.send("ServiceWorker.deliverPushMessage", entrega);
+        await expect.poll(async () => (await avisosALaVista(page)).length, { timeout: 4_000 }).toBe(1);
+      }).toPass({ timeout: 20_000 });
       await navegador.detach();
       return aviso;
     },
