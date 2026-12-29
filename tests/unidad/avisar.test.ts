@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { avisarEnElCelular, enviarCorreos } from "@/lib/avisos/avisar";
 
-import { crearClavesDeAvisos } from "../../herramientas/claves-avisos.mjs";
+import { crearClavesDeAvisos } from "../../herramientas/claves.mjs";
 
 const base = vi.hoisted(() => ({ rpc: vi.fn(), borrarEquipo: vi.fn() }));
 vi.mock("server-only", () => ({}));

@@ -12,6 +12,7 @@ import {
   idDistrito,
   nombreDeFoto,
   nuevoCliente,
+  sinTopes,
   type Cliente,
   type Persona,
 } from "./ayudas";
@@ -62,6 +63,7 @@ async function conversar(texto?: string) {
 
 beforeAll(async () => {
   local = await encenderSupabaseLocal({ semillas: false, puerto: 0 });
+  await sinTopes(local);
   visitante = nuevoCliente(local);
   rosa = await entrar(local, "rosa.prueba@demo.test");
   luis = await entrar(local, "luis.prueba@demo.test");
@@ -329,6 +331,51 @@ describe("tiempo real", () => {
     await expect.poll(() => deLuis.avisos[1]).toMatchObject({ evento: "visto", mio: false, hasta: 1 });
     await expect.poll(() => deRosa.avisos[1]).toMatchObject({ evento: "visto", mio: true, sin_leer: 0 });
     await Promise.all([deLuis.dejar(), deRosa.dejar()]);
+  });
+
+  it("cuando se marca, se confirma o se reseña una venta, los dos se enteran", async () => {
+    const { publicacion, codigo } = await conversar();
+    const [deLuis, deRosa] = [await escuchar(luis), await escuchar(rosa)];
+    const ventas = ({ avisos }: typeof deLuis) => avisos.filter(({ evento }) => evento === "venta");
+    await rosa.cliente
+      .rpc("marcar_vendida", {
+        p_publicacion: publicacion.id, p_comprador: luis.id, p_mensaje: id(), p_texto: "¿Me confirmas?",
+      })
+      .throwOnError();
+    await expect.poll(() => ventas(deLuis)).toEqual([{ evento: "venta", conversacion: codigo }]);
+    const { venta_id } = await ver(luis, codigo);
+    await luis.cliente
+      .rpc("responder_venta", { p_venta: venta_id!, p_compro: true, p_mensaje: id(), p_texto: "Sí" })
+      .throwOnError();
+    await expect.poll(() => ventas(deRosa)).toHaveLength(2);
+    await rosa.cliente.rpc("dejar_resena", { p_venta: venta_id!, p_estrellas: 5 }).throwOnError();
+    await expect.poll(() => ventas(deLuis)).toHaveLength(3);
+    await Promise.all([deLuis.dejar(), deRosa.dejar()]);
+  });
+
+  it("a quien dijo que no, se le quita la pregunta cuando eligen a otra persona", async () => {
+    const { publicacion } = await conversar();
+    const { data: otra } = await escribir(carla, publicacion.id, "¿Sigue disponible?").throwOnError();
+    const marcar = (comprador: Persona) =>
+      rosa.cliente
+        .rpc("marcar_vendida", {
+          p_publicacion: publicacion.id, p_comprador: comprador.id, p_mensaje: id(), p_texto: "¿Confirmas?",
+        })
+        .throwOnError();
+    await marcar(luis);
+    const [{ id: venta }] = (await local.sql(
+      "select id from public.ventas where publicacion_id = $1", [publicacion.id],
+    )) as { id: string }[];
+    await luis.cliente
+      .rpc("responder_venta", { p_venta: venta, p_compro: false, p_mensaje: id(), p_texto: "No fui yo" })
+      .throwOnError();
+    const [deLuis, deCarla] = [await escuchar(luis), await escuchar(carla)];
+    await marcar(carla);
+    await expect.poll(() => deLuis.avisos.filter(({ evento }) => evento === "venta")).toHaveLength(1);
+    await expect
+      .poll(() => deCarla.avisos.filter(({ evento }) => evento === "venta"))
+      .toEqual([{ evento: "venta", conversacion: otra }]);
+    await Promise.all([deLuis.dejar(), deCarla.dejar()]);
   });
 
   it("nadie puede escuchar el canal de otra persona", async () => {

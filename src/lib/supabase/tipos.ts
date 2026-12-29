@@ -39,6 +39,7 @@ export type Database = {
           foto_path: string | null;
           vende_desde: string | null;
           verificado_en: string | null;
+          suspendido_en: string | null;
           resenas_total: number;
           resenas_promedio: number | null;
           respuesta_minutos: number | null;
@@ -53,6 +54,7 @@ export type Database = {
           foto_path?: string | null;
           vende_desde?: string | null;
           verificado_en?: string | null;
+          suspendido_en?: string | null;
           resenas_total?: number;
           resenas_promedio?: number | null;
           respuesta_minutos?: number | null;
@@ -67,6 +69,7 @@ export type Database = {
           foto_path?: string | null;
           vende_desde?: string | null;
           verificado_en?: string | null;
+          suspendido_en?: string | null;
           resenas_total?: number;
           resenas_promedio?: number | null;
           respuesta_minutos?: number | null;
@@ -90,6 +93,7 @@ export type Database = {
           terminos_aceptados_en: string;
           avisos_correo: boolean;
           correo_enviado_en: string | null;
+          motivo_suspension: string | null;
         };
         Insert: {
           id: string;
@@ -97,6 +101,7 @@ export type Database = {
           terminos_aceptados_en?: string;
           avisos_correo?: boolean;
           correo_enviado_en?: string | null;
+          motivo_suspension?: string | null;
         };
         Update: {
           id?: string;
@@ -104,6 +109,7 @@ export type Database = {
           terminos_aceptados_en?: string;
           avisos_correo?: boolean;
           correo_enviado_en?: string | null;
+          motivo_suspension?: string | null;
         };
         Relationships: [
           {
@@ -256,6 +262,7 @@ export type Database = {
           situacion: string;
           publicada_en: string;
           vendida_en: string | null;
+          motivo_retiro: string | null;
           actualizado_en: string;
           atributos: Record<string, string[]>;
           clave_titulo: string;
@@ -348,7 +355,141 @@ export type Database = {
           },
         ];
       };
+      bloqueos: {
+        Row: { persona_id: string; bloqueado_id: string; creado_en: string };
+        Insert: { bloqueado_id: string };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "bloqueos_bloqueado_id_fkey";
+            columns: ["bloqueado_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       // Solo se leen. Se escriben con las funciones de abajo.
+      resenas: {
+        Row: {
+          id: string;
+          autor_id: string | null;
+          sobre_id: string;
+          autor_vendio: boolean;
+          estrellas: number;
+          texto: string | null;
+          creada_en: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "resenas_autor_id_fkey";
+            columns: ["autor_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resenas_sobre_id_fkey";
+            columns: ["sobre_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      verificaciones: {
+        Row: {
+          id: string;
+          persona_id: string;
+          foto_path: string | null;
+          situacion: string;
+          motivo: string | null;
+          enviada_en: string;
+          revisada_en: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "verificaciones_persona_id_fkey";
+            columns: ["persona_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reportes: {
+        Row: {
+          id: string;
+          tipo: string;
+          objeto_id: string;
+          // Vacíos si cerraron su cuenta.
+          reportado_id: string | null;
+          reporta_id: string | null;
+          motivo: string;
+          detalle: string | null;
+          copia: unknown;
+          creado_en: string;
+          medida: string | null;
+          explicacion: string | null;
+          resuelto_en: string | null;
+          resuelto_por: string | null;
+        };
+        Insert: never;
+        // Solo el servidor, para borrar la copia cuando ya no hace falta.
+        Update: { copia: null };
+        Relationships: [
+          {
+            foreignKeyName: "reportes_reportado_id_fkey";
+            columns: ["reportado_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reportes_reporta_id_fkey";
+            columns: ["reporta_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reclamos: {
+        Row: {
+          id: string;
+          anio: number;
+          numero: number;
+          tipo: string;
+          nombre: string;
+          documento_tipo: string;
+          documento: string;
+          correo: string;
+          telefono: string | null;
+          domicilio: string | null;
+          apoderado: string | null;
+          bien: string;
+          monto_centimos: number | null;
+          descripcion: string | null;
+          detalle: string;
+          pedido: string | null;
+          por_carta: boolean;
+          creado_en: string;
+          responder_hasta: string;
+          respuesta: string | null;
+          respondido_en: string | null;
+          respondido_por: string | null;
+          copia_enviada_en: string | null;
+          respuesta_enviada_en: string | null;
+        };
+        Insert: never;
+        // Solo el servidor, al enviar cada correo.
+        Update: { copia_enviada_en?: string; respuesta_enviada_en?: string };
+        Relationships: [];
+      };
       conversaciones: {
         Row: {
           id: string;
@@ -452,11 +593,14 @@ export type Database = {
           codigo: string;
           soy_vendedor: boolean;
           vendedor_id: string;
+          persona_id: string;
           persona_codigo: string;
           persona_nombre: string;
           persona_foto: string | null;
           persona_verificada: boolean;
           persona_respuesta: number | null;
+          persona_suspendida: boolean;
+          persona_bloqueada: boolean;
           // Vacíos si eliminaron la publicación. El título se conserva.
           publicacion_id: string | null;
           publicacion_codigo: string | null;
@@ -464,6 +608,10 @@ export type Database = {
           precio_centimos: number | null;
           situacion: string | null;
           portada: string | null;
+          // Vacíos si nadie marcó una venta entre los dos.
+          venta_id: string | null;
+          venta_situacion: string | null;
+          venta_resenada: boolean;
           mensajes: number;
           sin_leer: number;
           leidos_por_la_otra: number;
@@ -471,6 +619,92 @@ export type Database = {
           ultimo_mio: boolean;
           ultimo_en: string;
         }[];
+      };
+      marcar_vendida: {
+        Args: { p_publicacion: string; p_comprador?: string; p_mensaje?: string; p_texto?: string };
+        Returns: undefined;
+      };
+      responder_venta: {
+        Args: { p_venta: string; p_compro: boolean; p_mensaje: string; p_texto: string };
+        Returns: undefined;
+      };
+      dejar_resena: {
+        Args: { p_venta: string; p_estrellas: number; p_texto?: string };
+        Returns: string;
+      };
+      mis_ventas: {
+        Args: Record<never, never>;
+        Returns: {
+          id: string;
+          soy_vendedor: boolean;
+          titulo: string;
+          precio_centimos: number;
+          situacion: string;
+          creada_en: string;
+          conversacion: string | null;
+          persona_id: string;
+          persona_codigo: string;
+          persona_nombre: string;
+          persona_bloqueada: boolean;
+          vendedor_id: string;
+          publicacion_codigo: string | null;
+          portada: string | null;
+          mis_estrellas: number | null;
+          mi_texto: string | null;
+          la_retiraron: boolean | null;
+          su_resena: string | null;
+          sus_estrellas: number | null;
+          su_texto: string | null;
+        }[];
+      };
+      reportar: {
+        Args: { p_tipo: string; p_objeto: string; p_motivo: string; p_detalle?: string };
+        Returns: undefined;
+      };
+      pedir_verificacion: { Args: { p_foto: string }; Returns: undefined };
+      cancelar_verificacion: { Args: Record<never, never>; Returns: undefined };
+      borrar_mi_cuenta: { Args: Record<never, never>; Returns: undefined };
+      presentar_reclamo: {
+        Args: {
+          p_id: string;
+          p_tipo: string;
+          p_nombre: string;
+          p_documento_tipo: string;
+          p_documento: string;
+          p_correo: string;
+          p_detalle: string;
+          p_bien?: string;
+          p_telefono?: string;
+          p_domicilio?: string;
+          p_apoderado?: string;
+          p_monto_centimos?: number;
+          p_descripcion?: string;
+          p_pedido?: string;
+          p_por_carta?: boolean;
+        };
+        Returns: { anio: number; numero: number; creado_en: string; responder_hasta: string }[];
+      };
+      // Solo para administradores.
+      soy_administrador: { Args: Record<never, never>; Returns: boolean };
+      resolver_reporte: {
+        Args: { p_reporte: string; p_medida: string; p_explicacion?: string };
+        // Null si esa persona cerró su cuenta.
+        Returns: string | null;
+      };
+      deshacer_medida: { Args: { p_reporte: string }; Returns: string | null };
+      resolver_verificacion: {
+        Args: { p_verificacion: string; p_huella?: string; p_motivo?: string };
+        Returns: string;
+      };
+      responder_reclamo: { Args: { p_reclamo: string; p_respuesta: string }; Returns: undefined };
+      // Solo para el servidor.
+      archivos_sueltos: {
+        Args: Record<never, never>;
+        Returns: { almacen: string; ruta: string }[];
+      };
+      correos_para_avisar: {
+        Args: { p_persona?: string };
+        Returns: { persona_id: string; correo: string; nombre: string }[];
       };
       guardar_dispositivo: {
         Args: { p_endpoint: string; p_clave: string; p_secreto: string };

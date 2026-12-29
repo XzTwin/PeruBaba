@@ -21,61 +21,85 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { PedirRevision } from "@/components/seguridad/pedir-revision";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DejarResena } from "@/components/ventas/dejar-resena";
+import { ElegirComprador } from "@/components/ventas/elegir-comprador";
 import { cambiarSituacion, eliminarPublicacion } from "@/lib/acciones/publicaciones";
 import type { Situacion } from "@/lib/estados";
 import { formatearPrecio } from "@/lib/formato";
 import { rutaEditar } from "@/lib/rutas";
+import { SIN_INTERNET } from "@/lib/sin-internet";
+import { useCapa } from "@/lib/use-capa";
 import { cn } from "@/lib/utils";
+import type { SituacionVenta } from "@/lib/ventas";
 
-const TEXTOS: Record<Situacion, { titulo: string; explica: string; alCambiar: string }> = {
-  activa: {
-    titulo: "Es tu publicación",
-    explica: "Ya la pueden ver todos. Compártela para venderla más rápido.",
-    alCambiar: "Está otra vez a la venta",
-  },
-  pausada: {
-    titulo: "Está en pausa",
-    explica: "Nadie más la ve. Vuelve a ponerla a la venta cuando quieras.",
-    alCambiar: "En pausa: nadie más la ve",
-  },
-  vendida: {
-    titulo: "Ya la vendiste",
-    explica: "Sale como vendida y ya no aparece al buscar.",
-    alCambiar: "¡Felicitaciones por tu venta!",
-  },
+const TITULOS: Record<Situacion, string> = {
+  activa: "Es tu publicación",
+  pausada: "Está en pausa",
+  vendida: "Ya lo vendiste",
+  retirada: "La retiramos",
 };
+
+/** A quién se lo vendió. `resenada` si ya le dejó su reseña. */
+export type VentaPropia = {
+  id: string;
+  situacion: SituacionVenta;
+  persona: string;
+  resenada: boolean;
+};
+
+function explicar(situacion: Situacion, venta: VentaPropia | null, motivo: string | null) {
+  if (situacion === "activa") return "Ya la pueden ver todos. Compártela para venderla más rápido.";
+  if (situacion === "pausada") return "Nadie más la ve. Vuelve a ponerla a la venta cuando quieras.";
+  if (situacion === "retirada") return motivo;
+  if (venta?.situacion === "confirmada") return `Se lo vendiste a ${venta.persona}.`;
+  if (venta?.situacion === "por-confirmar") return `Falta que ${venta.persona} confirme la compra.`;
+  if (venta) return `${venta.persona} dice que no lo compró.`;
+  return "Sale como vendida y ya no aparece al buscar.";
+}
 
 /** Lo que ve quien vende en lugar del botón para escribir. */
 export function PanelPropio({
   codigo,
   ruta,
   situacion,
+  motivo,
+  venta,
   titulo,
   centimos,
 }: {
   codigo: string;
   ruta: string;
   situacion: Situacion;
+  /** Por qué la retiró un administrador. */
+  motivo: string | null;
+  venta: VentaPropia | null;
   titulo: string;
   centimos: number;
 }) {
   const router = useRouter();
+  const capa = useCapa("vender");
   const [ocupado, empezar] = useTransition();
+  const vendida = situacion === "vendida";
+  const cerrada = situacion === "retirada" || (vendida && venta?.situacion === "confirmada");
 
   /** Si la acción falla o no hay internet, lo dice. */
-  function hacer(accion: () => Promise<{ ok: boolean }>, alLograrlo: () => void) {
+  function hacer(accion: () => Promise<{ ok: true } | typeof SIN_INTERNET>, alLograrlo: () => void) {
     empezar(async () => {
-      const { ok } = await accion().catch(() => ({ ok: false }));
-      if (ok) alLograrlo();
-      else toast.error("No se pudo. Revisa tu internet y vuelve a intentar.");
+      const resultado = await accion().catch(() => SIN_INTERNET);
+      if (resultado.ok) alLograrlo();
+      else toast.error(resultado.mensaje);
     });
   }
 
-  const pasarA = (nueva: Situacion) =>
+  const pasarA = (nueva: "activa" | "pausada") =>
     hacer(
       () => cambiarSituacion(codigo, nueva),
-      () => void toast.success(TEXTOS[nueva].alCambiar),
+      () =>
+        void toast.success(
+          nueva === "activa" ? "Está otra vez a la venta" : "En pausa: nadie más la ve",
+        ),
     );
 
   const eliminar = () =>
@@ -89,11 +113,18 @@ export function PanelPropio({
 
   return (
     <section className="mt-6 rounded-2xl bg-secondary p-5">
-      <h2 className="text-xl font-bold">{TEXTOS[situacion].titulo}</h2>
-      <p className="mt-0.5">{TEXTOS[situacion].explica}</p>
+      <h2 className="text-xl font-bold">{TITULOS[situacion]}</h2>
+      <p className="mt-0.5 wrap-anywhere">{explicar(situacion, venta, motivo)}</p>
+      {situacion === "retirada" && <PedirRevision />}
 
-      <div className="mt-4 space-y-2.5">
-        {situacion === "activa" ? (
+      <div className="mt-4 space-y-2.5 empty:hidden">
+        {cerrada ? (
+          vendida &&
+          venta &&
+          !venta.resenada && (
+            <DejarResena venta={venta.id} persona={venta.persona.split(" ")[0]} className="w-full" />
+          )
+        ) : situacion === "activa" ? (
           <BotonWhatsApp
             mensaje={`Vendo: ${titulo} por ${formatearPrecio(centimos)}`}
             ruta={ruta}
@@ -105,21 +136,26 @@ export function PanelPropio({
             Volver a ponerla a la venta
           </Button>
         )}
-        {situacion !== "vendida" && (
+        {!cerrada && (
           <Button
             variant="outline"
             className="w-full px-4"
             disabled={ocupado}
-            onClick={() => pasarA("vendida")}
+            onClick={() => capa.abrir()}
           >
             <CheckCircleIcon aria-hidden weight="bold" />
-            Marcar como vendida
+            {!vendida
+              ? "Marcar como vendida"
+              : venta
+                ? "Elegir a otra persona"
+                : "Decir a quién se lo vendí"}
           </Button>
         )}
       </div>
+      <ElegirComprador codigo={codigo} abierto={capa.valor !== null && !cerrada} cerrar={capa.cerrar} />
 
       <div className="mt-2 flex flex-wrap justify-between gap-x-5">
-        {situacion !== "vendida" && (
+        {(situacion === "activa" || situacion === "pausada") && (
           <Link
             href={rutaEditar(codigo)}
             className={buttonVariants({ variant: "link", size: "texto" })}

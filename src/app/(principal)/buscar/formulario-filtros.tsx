@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
 
+import { Casilla } from "@/components/casilla";
 import { OpcionesAtributo } from "@/components/opciones-atributo";
 import { OpcionesDistrito } from "@/components/opciones-distrito";
 import { Pastilla } from "@/components/pastilla";
@@ -189,15 +190,14 @@ export function FormularioFiltros({
             <OpcionesDistrito distritos={distritos} />
           </NativeSelect>
           {valores.distrito && (
-            <label className="mt-1.5 flex min-h-11 cursor-pointer items-center gap-3">
-              <input
-                type="checkbox"
+            <div className="mt-1.5">
+              <Casilla
                 checked={valores.cercanos}
                 onChange={(evento) => cambiar({ cercanos: evento.target.checked })}
-                className="size-5.5 shrink-0 accent-primary"
-              />
-              Incluir distritos cercanos
-            </label>
+              >
+                Incluir distritos cercanos
+              </Casilla>
+            </div>
           )}
         </Grupo>
       </div>

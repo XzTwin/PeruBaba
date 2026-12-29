@@ -2,10 +2,36 @@ import { createPublicKey, verify } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { redactarNota } from "@/lib/avisos/plantilla";
 import { redactarCorreo } from "@/lib/avisos/redactar-correo";
 import { cifrar, esServicioDeAvisos, firmar } from "@/lib/avisos/web-push";
 
-import { crearClavesDeAvisos } from "../../herramientas/claves-avisos.mjs";
+import { crearClavesDeAvisos } from "../../herramientas/claves.mjs";
+
+describe("las notas de la app", () => {
+  const nota = redactarNota(
+    {
+      asunto: "Retiramos «Olla\n<b>»",
+      parrafos: ["Motivo: vende <script>copias</script>", "Dos\nlíneas"],
+      recuadros: [{ titulo: "Tu hoja", datos: [["Detalle", "A & B"]] }],
+      boton: { texto: "Ver mi cuenta", ruta: "/perfil" },
+    },
+    "https://perubaba.example",
+  );
+
+  it("lo que escribió alguien no se vuelve parte del correo", () => {
+    expect(nota.asunto).toBe("Retiramos «Olla <b>»");
+    expect(nota.html).not.toContain("<script>");
+    expect(nota.html).toContain("Dos<br>líneas");
+    expect(nota.html).toContain("A &#38; B");
+  });
+
+  it("el botón lleva a la app, también en el texto simple", () => {
+    expect(nota.html).toContain('href="https://perubaba.example/perfil"');
+    expect(nota.texto).toContain("Ver mi cuenta: https://perubaba.example/perfil");
+    expect(nota.texto).toContain("Nunca te vamos a pedir códigos");
+  });
+});
 
 describe("avisos al celular", () => {
   it("cifra igual que el ejemplo oficial (RFC 8291, sección 5)", () => {

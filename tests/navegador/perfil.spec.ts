@@ -102,7 +102,7 @@ test("abren todos los perfiles de ejemplo", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1, name: nombre })).toBeVisible();
     total++;
   }
-  expect(total).toBe(10);
+  expect(total).toBe(11);
 });
 
 test("un perfil que no existe se explica", async ({ page }) => {

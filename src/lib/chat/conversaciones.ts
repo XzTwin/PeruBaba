@@ -4,6 +4,7 @@ import type { Situacion } from "@/lib/estados";
 import { rutaPublicacion } from "@/lib/rutas";
 import type { Database } from "@/lib/supabase/tipos";
 import { leerFoto, urlFotoPerfil } from "@/lib/url-fotos";
+import type { SituacionVenta } from "@/lib/ventas";
 
 import type { Mensaje } from "./mensajes";
 
@@ -15,11 +16,15 @@ export type Conversacion = {
   codigo: string;
   soyVendedor: boolean;
   persona: {
+    id: string;
     codigo: string;
     nombre: string;
     foto: string | null;
     verificada: boolean;
     respuestaMinutos: number | null;
+    suspendida: boolean;
+    /** La bloqueó quien mira. Si fue al revés, no se le dice. */
+    bloqueada: boolean;
   };
   titulo: string;
   /** Null si eliminaron la publicación. */
@@ -30,6 +35,8 @@ export type Conversacion = {
     situacion: Situacion;
     foto: string;
   } | null;
+  /** Null si nadie marcó una venta entre los dos. */
+  venta: { id: string; situacion: SituacionVenta; resenada: boolean } | null;
   mensajes: number;
   sinLeer: number;
   /** Hasta qué número leyó la otra persona. */
@@ -44,11 +51,14 @@ const leerConversacion = (fila: Fila): Conversacion => ({
   codigo: fila.codigo,
   soyVendedor: fila.soy_vendedor,
   persona: {
+    id: fila.persona_id,
     codigo: fila.persona_codigo,
     nombre: fila.persona_nombre,
     foto: urlFotoPerfil(fila.persona_foto),
     verificada: fila.persona_verificada,
     respuestaMinutos: fila.persona_respuesta,
+    suspendida: fila.persona_suspendida,
+    bloqueada: fila.persona_bloqueada,
   },
   titulo: fila.titulo,
   producto: fila.publicacion_codigo
@@ -58,6 +68,13 @@ const leerConversacion = (fila: Fila): Conversacion => ({
         centimos: fila.precio_centimos!,
         situacion: fila.situacion as Situacion,
         foto: leerFoto(fila.vendedor_id, fila.portada!).mini,
+      }
+    : null,
+  venta: fila.venta_id
+    ? {
+        id: fila.venta_id,
+        situacion: fila.venta_situacion as SituacionVenta,
+        resenada: fila.venta_resenada,
       }
     : null,
   mensajes: fila.mensajes,

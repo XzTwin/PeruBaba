@@ -4,6 +4,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 
 import { Aviso } from "@/components/aviso";
 import { Campo, describir } from "@/components/campo";
+import { SugerirCorreo } from "@/components/sugerir-correo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,6 +23,7 @@ const TITULOS: Record<Motivo | "general", string> = {
   perfil: "Entra o crea tu cuenta",
   guardar: "Entra para guardarlo",
   escribir: "Entra para escribirle",
+  reportar: "Entra para reportarlo",
 };
 
 export function PasoCorreo({
@@ -142,28 +144,16 @@ export function PasoCorreo({
           />
         </Campo>
 
-        <div role="status">
-          {sugerencia && (
-            <Aviso className="mt-4 animate-aparecer">
-              <p>
-                ¿Quisiste escribir <strong className="wrap-anywhere">{sugerencia}</strong>?
-              </p>
-              <Button
-                type="button"
-                variant="link"
-                size="texto"
-                className="text-aviso-tinta hover:text-aviso-tinta"
-                onClick={() => {
-                  campo.current!.value = sugerencia;
-                  setSugerencia(null);
-                  void enviar(sugerencia);
-                }}
-              >
-                Sí, corregir y enviar
-              </Button>
-            </Aviso>
-          )}
-        </div>
+        <SugerirCorreo
+          correo={sugerencia}
+          alAceptar={(corregido) => {
+            campo.current!.value = corregido;
+            setSugerencia(null);
+            void enviar(corregido);
+          }}
+        >
+          Sí, corregir y enviar
+        </SugerirCorreo>
 
         <Button type="submit" className="mt-6 w-full" disabled={!listo || enviando !== null}>
           {enviando === "correo" ? (

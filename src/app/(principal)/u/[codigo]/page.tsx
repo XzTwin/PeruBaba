@@ -9,12 +9,15 @@ import { BotonCompartir } from "@/components/boton-compartir";
 import { CabeceraPerfil, CabeceraPerfilCargando } from "@/components/cabecera-perfil";
 import { Cuadricula, CuadriculaCargando } from "@/components/cuadricula";
 import { EstadoVacio } from "@/components/estado-vacio";
+import { Resenas } from "@/components/resenas";
+import { OpcionesPersona } from "@/components/seguridad/opciones-persona";
 import { buttonVariants } from "@/components/ui/button";
-import { obtenerPerfilPublico } from "@/lib/datos/perfiles";
+import { laBloquee, obtenerPerfilPublico, type Perfil } from "@/lib/datos/perfiles";
 import { obtenerPublicacionesDe } from "@/lib/datos/publicaciones";
+import { obtenerResenasDe } from "@/lib/datos/ventas";
 import { MARCA } from "@/lib/marca";
 import { rutaPerfilPublico } from "@/lib/rutas";
-import { obtenerSesion } from "@/lib/sesion";
+import { obtenerMiPerfil, obtenerSesion } from "@/lib/sesion";
 import { urlFotoPerfil } from "@/lib/url-fotos";
 
 type Props = PageProps<"/u/[codigo]">;
@@ -84,19 +87,51 @@ async function Contenido({ params }: Pick<Props, "params">) {
           ruta={rutaPerfilPublico(perfil.codigo)}
           titulo={`${perfil.nombre} en ${MARCA.nombre}`}
         />
+        <Suspense>
+          <Opciones perfil={perfil} />
+        </Suspense>
       </CabeceraPerfil>
 
-      <Aviso className="mt-8">
-        Si van a verse, reúnanse en un lugar público y revisa el producto antes de pagar.
-      </Aviso>
+      {perfil.suspendido_en ? (
+        <Aviso tipo="error" className="mt-8">
+          <p className="font-bold">Suspendimos esta cuenta</p>
+          <p>No le pagues ni le entregues nada.</p>
+        </Aviso>
+      ) : (
+        <Aviso className="mt-8">
+          Si van a verse, reúnanse en un lugar público y revisa el producto antes de pagar.
+        </Aviso>
+      )}
 
-      <section className="mt-10">
-        <h2 className="mb-5 text-2xl font-bold">Publicaciones de {primerNombre}</h2>
-        <Suspense fallback={<CuadriculaCargando angosta />}>
-          <Publicaciones vendedorId={perfil.id} primerNombre={primerNombre} />
-        </Suspense>
-      </section>
+      {perfil.resenas_total > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-4 text-2xl font-bold">Reseñas</h2>
+          <Resenas lista={await obtenerResenasDe(perfil)} total={perfil.resenas_total} />
+        </section>
+      )}
+
+      {!perfil.suspendido_en && (
+        <section className="mt-10">
+          <h2 className="mb-5 text-2xl font-bold">Publicaciones de {primerNombre}</h2>
+          <Suspense fallback={<CuadriculaCargando angosta />}>
+            <Publicaciones vendedorId={perfil.id} primerNombre={primerNombre} />
+          </Suspense>
+        </section>
+      )}
     </>
+  );
+}
+
+/** Reportar o bloquear. En el perfil propio no tiene sentido. */
+async function Opciones({ perfil: { id, codigo, nombre } }: { perfil: Perfil }) {
+  if ((await obtenerSesion())?.id === id) return null;
+  const conCuenta = (await obtenerMiPerfil()) !== null;
+  return (
+    <OpcionesPersona
+      persona={{ id, nombre, bloqueada: conCuenta && (await laBloquee(id)) }}
+      conCuenta={conCuenta}
+      ruta={rutaPerfilPublico(codigo)}
+    />
   );
 }
 

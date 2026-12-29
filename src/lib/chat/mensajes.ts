@@ -1,5 +1,11 @@
 export type Mensaje = { id: string; numero: number; mio: boolean; texto: string; enviado: string };
 
+export const LARGO_MENSAJE = 1000;
+
+/** Lo que se envía de lo que alguien escribió: sin espacios de más. Vacío si no escribió nada. */
+export const limpiarParrafos = (texto: string) =>
+  texto.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
 /** Junta los que ya estaban con los que llegan, sin repetir y en orden. */
 export function unirMensajes(unos: Mensaje[], otros: Mensaje[]) {
   const porNumero = new Map([...unos, ...otros].map((mensaje) => [mensaje.numero, mensaje]));

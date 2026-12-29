@@ -97,7 +97,10 @@ test("quien vende la edita, la pausa, la vende y la elimina", async ({ page, bro
   await boton(page, "Volver a ponerla a la venta").click();
   await expect(page.getByRole("heading", { name: "Es tu publicación" })).toBeVisible();
   await boton(page, "Marcar como vendida").click();
-  await expect(page.getByRole("heading", { name: "Ya la vendiste" })).toBeVisible();
+  await page.getByText("Lo vendí por otro lado").click();
+  await boton(page, "Marcar como vendida").click();
+  await expect(page.getByText("¡Felicitaciones por tu venta!")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ya lo vendiste" })).toBeVisible();
   await otra.reload();
   await expect(otra.getByText("Vendido", { exact: true })).toBeVisible();
   await expect(otra.getByRole("link", { name: /Escribirle/ })).toHaveCount(0);

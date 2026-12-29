@@ -10,12 +10,11 @@ import { obtenerMiPerfil, obtenerSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { erroresPorCampo, esquemaPerfil, type ErroresPerfil } from "@/lib/validaciones";
 
+import { explicar, FALLA_NUESTRA, SIN_SESION } from "./motivos";
+
 export type ResultadoPerfil =
   | { ok: true }
   | { ok: false; mensaje?: string; errores?: ErroresPerfil };
-
-const SIN_SESION = "Tu sesión se cerró. Vuelve a entrar para guardar.";
-const FALLA_NUESTRA = "No pudimos guardar. Espera un momento y vuelve a intentar.";
 
 /** La ruta que devolvió Supabase al subir la foto, siempre en la carpeta propia. */
 const esquemaFoto = (usuarioId: string) =>
@@ -27,7 +26,7 @@ export async function crearPerfil(datos: {
   fotoPath?: string;
 }): Promise<ResultadoPerfil> {
   const sesion = await obtenerSesion();
-  if (!sesion) return { ok: false, mensaje: SIN_SESION };
+  if (!sesion) return SIN_SESION;
 
   const perfil = esquemaPerfil.safeParse(datos);
   if (!perfil.success) return { ok: false, errores: erroresPorCampo(perfil.error) };
@@ -38,10 +37,7 @@ export async function crearPerfil(datos: {
     p_distrito_id: perfil.data.distritoId,
     p_terminos_version: VERSION_LEGAL,
   });
-  if (error) {
-    console.error("crear_mi_perfil", error);
-    return { ok: false, mensaje: FALLA_NUESTRA };
-  }
+  if (error) return explicar("crear perfil", error);
 
   // La cuenta ya existe. Si la foto falla, se puede poner después desde el perfil.
   const foto = esquemaFoto(sesion.id).safeParse(datos.fotoPath);
@@ -59,26 +55,25 @@ export async function editarPerfil(datos: {
   fotoPath?: string | null;
 }): Promise<ResultadoPerfil> {
   const anterior = await obtenerMiPerfil();
-  if (!anterior) return { ok: false, mensaje: SIN_SESION };
+  if (!anterior) return SIN_SESION;
 
   const perfil = esquemaPerfil.safeParse(datos);
   if (!perfil.success) return { ok: false, errores: erroresPorCampo(perfil.error) };
   const foto = esquemaFoto(anterior.id).nullish().safeParse(datos.fotoPath);
-  if (!foto.success) return { ok: false, mensaje: FALLA_NUESTRA };
+  if (!foto.success) return FALLA_NUESTRA;
 
   const supabase = await crearClienteServidor();
-  const { error } = await supabase
+  const { data: cambiados, error } = await supabase
     .from("perfiles")
     .update({
       nombre: perfil.data.nombre,
       distrito_id: perfil.data.distritoId,
       ...(foto.data !== undefined && { foto_path: foto.data }),
     })
-    .eq("id", anterior.id);
-  if (error) {
-    console.error("editar perfil", error);
-    return { ok: false, mensaje: FALLA_NUESTRA };
-  }
+    .eq("id", anterior.id)
+    .select("id");
+  if (error) return explicar("editar perfil", error);
+  if (cambiados.length === 0) return explicar("editar perfil", { message: "cuenta_suspendida" });
 
   if (foto.data !== undefined && anterior.foto_path) {
     await supabase.storage.from("avatares").remove([anterior.foto_path]);

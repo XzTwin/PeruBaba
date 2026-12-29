@@ -6,9 +6,9 @@ import { useRef } from "react";
 import { estiloPastilla } from "@/components/pastilla";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { LARGO_MENSAJE, limpiarParrafos } from "@/lib/chat/mensajes";
 import { useListo } from "@/lib/use-listo";
 import { cn } from "@/lib/utils";
-import { esquemaMensaje, LARGO_MENSAJE } from "@/lib/validaciones";
 
 /** Si el botón se quedara con el foco, el teclado del celular se cerraría en cada envío. */
 const sinQuitarElFoco = { onMouseDown: (evento: React.MouseEvent) => evento.preventDefault() };
@@ -18,7 +18,7 @@ export function Escribir({ rapidas, enviar }: { rapidas: string[]; enviar: (text
   const campo = useRef<HTMLTextAreaElement>(null);
 
   function enviarLoEscrito() {
-    const { data: texto } = esquemaMensaje.safeParse(campo.current!.value);
+    const texto = limpiarParrafos(campo.current!.value);
     if (!texto) return campo.current!.focus();
     campo.current!.value = "";
     enviar(texto);

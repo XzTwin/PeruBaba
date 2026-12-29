@@ -48,6 +48,13 @@ export function useConversacion(inicial: Conversacion, primeros: Mensaje[], yo: 
       leidosPorLaOtra: Math.max(previa.leidosPorLaOtra, hasta),
     }));
 
+  /** Vuelve a pedir con quién habla, por qué cosa y cómo va su venta. */
+  const actualizar = () =>
+    pedirClienteNavegador()
+      .then((supabase) => pedirConversaciones(supabase, codigo))
+      .then(([actual]) => actual && setConversacion(actual))
+      .catch(() => {});
+
   /** Pide lo que falta. Si no puede, el próximo «revisar» lo intenta otra vez. */
   const rellenar = useEffectEvent(() => {
     if (hueco === null) return;
@@ -74,16 +81,14 @@ export function useConversacion(inicial: Conversacion, primeros: Mensaje[], yo: 
   const revisar = useEffectEvent(() => {
     void marcarLeidos();
     rellenar();
-    pedirClienteNavegador()
-      .then((supabase) => pedirConversaciones(supabase, codigo))
-      .then(([actual]) => actual && setConversacion(actual))
-      .catch(() => {});
+    void actualizar();
   });
 
   const alLlegar = useEffectEvent((aviso: AvisoDeChat) => {
     if (aviso.evento === "revisar") return revisar();
     if (aviso.conversacion !== codigo) return;
-    if (aviso.evento === "mensaje") {
+    if (aviso.evento === "venta") void actualizar();
+    else if (aviso.evento === "mensaje") {
       agregar(aviso);
       if (!aviso.mio) anotarVisto(aviso.numero);
     } else if (aviso.mio) leidos.current = Math.max(leidos.current, aviso.hasta);
@@ -133,10 +138,6 @@ export function useConversacion(inicial: Conversacion, primeros: Mensaje[], yo: 
       }
     },
 
-    ponerVendida: () =>
-      setConversacion(({ producto, ...previa }) => ({
-        ...previa,
-        producto: producto && { ...producto, situacion: "vendida" },
-      })),
+    actualizar,
   };
 }

@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { BotonCompartir } from "@/components/boton-compartir";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import type { Situacion } from "@/lib/estados";
+import { ETIQUETAS, type Situacion } from "@/lib/estados";
 import type { Foto } from "@/lib/url-fotos";
 import { useCapa } from "@/lib/use-capa";
 import { cn } from "@/lib/utils";
@@ -66,12 +66,15 @@ export function Galeria({
 
         {situacion !== "activa" && (
           <p className="absolute top-3 left-3 rounded-full bg-foreground px-4 py-1.5 font-heading font-bold text-background md:top-4 md:left-4">
-            {situacion === "vendida" ? "Vendido" : "En pausa"}
+            {ETIQUETAS[situacion]}
           </p>
         )}
-        <div className="absolute top-3 right-3 md:top-4 md:right-4">
-          <BotonCompartir ruta={ruta} titulo={titulo} soloIcono />
-        </div>
+        {/* Lo que está en pausa o retirado, los demás no lo pueden abrir. */}
+        {(situacion === "activa" || situacion === "vendida") && (
+          <div className="absolute top-3 right-3 md:top-4 md:right-4">
+            <BotonCompartir ruta={ruta} titulo={titulo} soloIcono />
+          </div>
+        )}
         {fotos.length > 1 && (
           <>
             <p className="absolute right-3 bottom-3 rounded-full bg-foreground/80 px-3 py-1 text-sm font-bold text-background md:right-4 md:bottom-4">

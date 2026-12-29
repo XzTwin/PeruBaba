@@ -3,9 +3,14 @@ import { describe, expect, it } from "vitest";
 import type { Categoria } from "@/lib/categorias";
 import {
   erroresPorCampo,
+  esquemaDni,
+  esquemaMedida,
   esquemaPerfil,
+  esquemaReclamo,
+  esquemaResena,
   revisarPublicacion,
   type DatosPublicacion,
+  type DatosReclamo,
 } from "@/lib/validaciones";
 
 const revisar = (datos: { nombre: string; distritoId: string }) => {
@@ -41,6 +46,101 @@ describe("esquemaPerfil", () => {
     "acepta nombres reales: %s",
     (nombre) => expect(revisar({ nombre, distritoId: "150116" })).toMatchObject({ nombre }),
   );
+});
+
+describe("esquemaResena", () => {
+  const revisarResena = (estrellas: number | undefined, texto = "") => {
+    const { data, error } = esquemaResena.safeParse({ estrellas, texto });
+    return data ?? erroresPorCampo(error!);
+  };
+
+  it("el texto es opcional; las estrellas, no", () => {
+    expect(revisarResena(5)).toEqual({ estrellas: 5, texto: "" });
+    expect(revisarResena(4, " Puntual \n y amable ")).toEqual({ estrellas: 4, texto: "Puntual y amable" });
+    expect(revisarResena(undefined)).toEqual({ estrellas: "Elige de 1 a 5 estrellas." });
+    expect(revisarResena(6)).toHaveProperty("estrellas");
+    expect(revisarResena(3, "a".repeat(301))).toEqual({ texto: "Usa 300 letras como máximo." });
+  });
+
+  it.each([
+    "Llámame al 987 654 321",
+    "Escríbeme a ana@example.com",
+    "Mira www.otra-tienda.example",
+    "Vean http://localhost:3000/p/lampara-7f3k9m2q",
+    "Serie 123456789",
+  ])("no acepta contactos ni enlaces: %s", (texto) =>
+    expect(revisarResena(5, texto)).toEqual({ texto: expect.stringMatching(/^Quita el teléfono/) }),
+  );
+
+  it.each(["Pagué S/ 1,250 y valió la pena", "Nos vimos el 24/12/2026 a las 4:30 p. m."])(
+    "acepta números que no son un teléfono: %s",
+    (texto) => expect(revisarResena(5, texto)).toEqual({ estrellas: 5, texto }),
+  );
+});
+
+describe("esquemaDni y esquemaMedida", () => {
+  it("acepta el DNI con espacios y rechaza el incompleto", () => {
+    expect(esquemaDni.parse("12 345 678")).toBe("12345678");
+    expect(esquemaDni.safeParse("1234567").success).toBe(false);
+  });
+
+  it("para retirar o suspender hay que decir por qué", () => {
+    const { error } = esquemaMedida.safeParse({ medida: "retirar", explicacion: " " });
+    expect(erroresPorCampo(error!)).toEqual({
+      explicacion: "Escribe por qué: es lo que va a leer esa persona.",
+    });
+    expect(esquemaMedida.safeParse({ medida: "ninguna", explicacion: "" }).success).toBe(true);
+    expect(esquemaMedida.safeParse({ medida: "borrar", explicacion: "Porque sí" }).success).toBe(false);
+  });
+});
+
+describe("esquemaReclamo", () => {
+  const vacio: Record<keyof DatosReclamo, unknown> = {
+    nombre: "", documento_tipo: "dni", documento: "", correo: "", telefono: "", domicilio: "",
+    por_carta: false, apoderado: null, bien: "", descripcion: "", monto_centimos: "", tipo: "",
+    detalle: "", pedido: "",
+  };
+  const bueno = {
+    ...vacio, nombre: " Gladys  Huerta ", documento: "12 345.678", correo: "gladys@demo.test",
+    bien: "servicio", tipo: "queja", detalle: "Nadie me contestó.\r\n\r\n\r\n\r\nVan dos semanas.",
+  };
+  const revisarReclamo = (cambios: Partial<Record<keyof DatosReclamo, unknown>>, base = bueno as object) => {
+    const { data, error } = esquemaReclamo.safeParse({ ...base, ...cambios });
+    return data ?? erroresPorCampo(error!);
+  };
+
+  it("ordena lo escrito y deja como null lo que no se llenó", () => {
+    expect(revisarReclamo({})).toEqual({
+      nombre: "Gladys Huerta", documento_tipo: "dni", documento: "12345678", correo: "gladys@demo.test",
+      telefono: null, domicilio: null, por_carta: false, apoderado: null, bien: "servicio",
+      descripcion: null, monto_centimos: null, tipo: "queja",
+      detalle: "Nadie me contestó.\n\nVan dos semanas.", pedido: null,
+    });
+  });
+
+  it("dice de una vez todo lo que falta", () => {
+    const errores = revisarReclamo({ por_carta: true, apoderado: "" }, vacio);
+    expect(Object.keys(errores).sort()).toEqual([
+      "apoderado", "bien", "correo", "detalle", "documento", "domicilio", "nombre", "tipo",
+    ]);
+  });
+
+  it.each([
+    ["dni", "1234567", "El DNI tiene 8 números."],
+    ["ce", "12", "Revisa el número de tu carné de extranjería."],
+    ["pasaporte", "??", "Revisa el número de tu pasaporte."],
+  ])("explica el error de cada documento: %s", (documento_tipo, documento, mensaje) => {
+    expect(revisarReclamo({ documento_tipo, documento })).toEqual({ documento: mensaje });
+  });
+
+  it("entiende el monto como la gente lo escribe", () => {
+    expect(revisarReclamo({ monto_centimos: "S/ 1,250.50" })).toMatchObject({ monto_centimos: 125050 });
+    expect(revisarReclamo({ monto_centimos: "bastante" })).toHaveProperty("monto_centimos", expect.stringMatching(/^Escribe el monto/));
+  });
+
+  it("pasaporte con letras, en mayúsculas", () => {
+    expect(revisarReclamo({ documento_tipo: "pasaporte", documento: "ab-123456" })).toMatchObject({ documento: "AB123456" });
+  });
 });
 
 describe("revisarPublicacion", () => {

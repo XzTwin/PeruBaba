@@ -7,6 +7,7 @@ import { rutaConversacion } from "@/lib/rutas";
 import { crearClienteDeServicio } from "@/lib/supabase/servicio";
 
 import { clavesDePush, cuentaDeCorreo, SERVIDOR_DE_PRUEBA } from "./entorno";
+import { redactarNota, type Correo, type Nota } from "./plantilla";
 import { redactarCorreo, type SinLeer } from "./redactar-correo";
 import { cifrar, esServicioDeAvisos, firmar, type Claves, type Dispositivo } from "./web-push";
 
@@ -121,9 +122,38 @@ const nombrarIntento = (filas: { conversacion: string; primero: number }[]) =>
     .update(filas.map(({ conversacion, primero }) => `${conversacion}-${primero}`).join())
     .digest("hex");
 
-function mandarCorreo(
+/**
+ * Un correo corto a una persona, y a los administradores si no se dice a quién. `intento` es su
+ * nombre único: así no sale dos veces.
+ */
+export async function avisarA(
+  personaId: string | null,
+  intento: string,
+  redactar: (nombre: string) => Nota,
+) {
+  const cuenta = cuentaDeCorreo();
+  if (!cuenta) return;
+  try {
+    const { data: personas } = await crearClienteDeServicio()
+      .rpc("correos_para_avisar", personaId ? { p_persona: personaId } : {})
+      .throwOnError();
+    for (const { persona_id, correo, nombre } of personas) {
+      const nota = redactarNota(redactar(nombre.split(" ")[0]), URL_SITIO);
+      const { ok, status } = await mandarCorreo(cuenta, {
+        para: correo,
+        ...nota,
+        intento: `${intento}-${persona_id}`,
+      });
+      if (!ok) console.error("correo", intento, status);
+    }
+  } catch (error) {
+    console.error("correo", intento, error);
+  }
+}
+
+export function mandarCorreo(
   { clave, remitente }: NonNullable<ReturnType<typeof cuentaDeCorreo>>,
-  correo: { para: string; asunto: string; texto: string; html: string; intento: string },
+  correo: Correo & { para: string; intento: string },
 ) {
   const servicio = SERVIDOR_DE_PRUEBA ? `${SERVIDOR_DE_PRUEBA}/resend` : "https://api.resend.com";
   return fetch(`${servicio}/emails`, {

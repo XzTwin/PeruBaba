@@ -39,7 +39,7 @@ function Barra({ ruta }: { ruta: string | null }) {
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-5">
         {SECCIONES.map(({ href, texto, Icono }) => {
@@ -51,7 +51,8 @@ function Barra({ ruta }: { ruta: string | null }) {
                 href={href}
                 aria-current={activa ? "page" : undefined}
                 className={cn(
-                  "relative flex h-(--alto-barra) flex-col items-center justify-end gap-0.5 rounded-lg pb-1.5 text-xs",
+                  // Entran cinco: en un celular angosto con la letra grande, crece hasta donde cabe.
+                  "relative flex h-(--alto-barra) flex-col items-center justify-end gap-0.5 rounded-lg pb-1.5 text-[min(0.8125rem,4.2vw)]/[1.4]",
                   activa ? "font-bold text-marca-texto" : "text-muted-foreground",
                   esVender && "font-bold",
                   esVender && !activa && "text-foreground",

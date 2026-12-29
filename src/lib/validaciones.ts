@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { revisarAtributos } from "./atributos";
 import type { Categoria } from "./categorias";
+import { LARGO_MENSAJE, limpiarParrafos } from "./chat/mensajes";
+import { buscarAlerta, partirEnTrozos } from "./chat/seguridad";
 import { IDS_ESTADO } from "./estados";
 import { leerPrecio } from "./formato";
 import { MAX_FOTOS, NOMBRE_DE_FOTO } from "./fotos";
@@ -14,9 +16,7 @@ import { MAX_FOTOS, NOMBRE_DE_FOTO } from "./fotos";
 export const esquemaCorreo = z.email("Revisa tu correo. Debe ser como nombre@gmail.com.");
 
 const enUnaLinea = z.string().transform((texto) => texto.replace(/\s+/g, " ").trim());
-const enParrafos = z.string().transform((texto) =>
-  texto.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim(),
-);
+const enParrafos = z.string().transform(limpiarParrafos);
 
 export const esquemaPerfil = z.object({
   nombre: enUnaLinea
@@ -32,9 +32,153 @@ export const esquemaPerfil = z.object({
 
 export type ErroresPerfil = Partial<Record<keyof z.input<typeof esquemaPerfil>, string>>;
 
-export const LARGO_MENSAJE = 1000;
-
 export const esquemaMensaje = enParrafos.pipe(z.string().min(1).max(LARGO_MENSAJE));
+
+/** Para lo que lee cualquiera. */
+const sinContactos = (texto: string) =>
+  !buscarAlerta(texto) &&
+  partirEnTrozos(texto).every(({ enlace }) => !enlace) &&
+  !/\d{9}/.test(texto.replace(/[\s.-]/g, ""));
+
+export const LARGO_RESENA = 300;
+
+export const esquemaResena = z.object({
+  estrellas: z.number("Elige de 1 a 5 estrellas.").int().min(1).max(5),
+  texto: enUnaLinea.pipe(
+    z
+      .string()
+      .max(LARGO_RESENA, `Usa ${LARGO_RESENA} letras como máximo.`)
+      .refine(
+        sinContactos,
+        "Quita el teléfono, el correo o el enlace: esto lo puede leer cualquiera.",
+      ),
+  ),
+});
+
+export const LARGO_REPORTE = 500;
+
+export const esquemaReporte = z
+  .object({
+    motivo: z.enum(["estafa", "prohibido", "falso", "maltrato", "suplanta", "otro"], "Elige un motivo."),
+    detalle: enParrafos.pipe(z.string().max(LARGO_REPORTE, `Usa ${LARGO_REPORTE} letras como máximo.`)),
+  })
+  .refine(({ motivo, detalle }) => detalle.length >= 3 || (motivo !== "otro" && !detalle), {
+    path: ["detalle"],
+    error: "Cuéntanos qué pasó.",
+  });
+
+/** Los 8 números, aunque los escriban con espacios. */
+export const esquemaDni = z
+  .string()
+  .transform((texto) => texto.replace(/\D/g, ""))
+  .pipe(z.string().length(8, "Escribe los 8 números del DNI."));
+
+export const LARGO_EXPLICACION = 300;
+
+/** Lo que decide un administrador sobre un reporte. */
+export const esquemaMedida = z
+  .object({
+    medida: z.enum(["ninguna", "retirar", "suspender"], "Elige qué hacer."),
+    explicacion: enParrafos.pipe(
+      z.string().max(LARGO_EXPLICACION, `Usa ${LARGO_EXPLICACION} letras como máximo.`),
+    ),
+  })
+  .refine(({ medida, explicacion }) => medida === "ninguna" || explicacion.length >= 3, {
+    path: ["explicacion"],
+    error: "Escribe por qué: es lo que va a leer esa persona.",
+  });
+
+export const LARGO_RESPUESTA = 5000;
+
+export const esquemaRespuesta = enParrafos.pipe(
+  z
+    .string()
+    .min(10, "Escribe tu respuesta.")
+    .max(LARGO_RESPUESTA, `Usa ${LARGO_RESPUESTA} letras como máximo.`),
+);
+
+/** Lo que se puede dejar vacío queda como null. */
+const siEscribe = (limpio: typeof enUnaLinea, esquema: z.ZodString) =>
+  limpio.transform((texto) => texto || null).pipe(esquema.nullable());
+
+const DOCUMENTO_VALIDO = {
+  dni: { formato: /^\d{8}$/, mensaje: "El DNI tiene 8 números." },
+  ce: { formato: /^[A-Z0-9]{8,12}$/, mensaje: "Revisa el número de tu carné de extranjería." },
+  pasaporte: { formato: /^[A-Z0-9]{5,15}$/, mensaje: "Revisa el número de tu pasaporte." },
+} as const;
+
+export const LARGO_RECLAMO = 3000;
+export const LARGO_PEDIDO = 1000;
+
+/** Una hoja del Libro de Reclamaciones. Los nombres son los de la base. */
+export const esquemaReclamo = z
+  .object({
+    nombre: enUnaLinea.pipe(
+      z.string().min(3, "Escribe tu nombre y tus apellidos.").max(100, "Usa 100 letras como máximo."),
+    ),
+    documento_tipo: z.enum(["dni", "ce", "pasaporte"]),
+    documento: z.string().transform((texto) => texto.replace(/[\s.-]/g, "").toUpperCase()),
+    correo: enUnaLinea.pipe(esquemaCorreo.max(254)),
+    telefono: siEscribe(
+      enUnaLinea,
+      z.string().regex(/^[0-9+ ()-]{6,20}$/, "Revisa tu teléfono. Por ejemplo: 987 654 321."),
+    ),
+    domicilio: siEscribe(
+      enUnaLinea,
+      z.string().min(5, "Escribe tu dirección completa.").max(200, "Usa 200 letras como máximo."),
+    ),
+    por_carta: z.boolean(),
+    /** Null si es mayor de edad. */
+    apoderado: enUnaLinea
+      .pipe(
+        z
+          .string()
+          .min(3, "Escribe el nombre de tu padre, madre o apoderado.")
+          .max(100, "Usa 100 letras como máximo."),
+      )
+      .nullable(),
+    bien: z.enum(["servicio", "producto"], "Elige una de las dos."),
+    descripcion: siEscribe(enUnaLinea, z.string().max(300, "Usa 300 letras como máximo.")),
+    monto_centimos: z.string().transform((texto, contexto) => {
+      if (!texto.trim()) return null;
+      const centimos = leerPrecio(texto);
+      if (centimos !== null && centimos >= 1 && centimos <= 99_999_900) return centimos;
+      contexto.addIssue({
+        code: "custom",
+        message: "Escribe el monto en números, o déjalo vacío. Por ejemplo: 65.",
+      });
+      return null;
+    }),
+    tipo: z.enum(["reclamo", "queja"], "Elige una de las dos."),
+    detalle: enParrafos.pipe(
+      z
+        .string()
+        .min(10, "Cuéntanos qué pasó.")
+        .max(LARGO_RECLAMO, `Usa ${LARGO_RECLAMO} letras como máximo.`),
+    ),
+    pedido: siEscribe(
+      enParrafos,
+      z.string().max(LARGO_PEDIDO, `Usa ${LARGO_PEDIDO} letras como máximo.`),
+    ),
+  })
+  // Se revisan aunque falte otra cosa: así los errores salen todos de una vez.
+  .refine(
+    ({ documento_tipo, documento }) => DOCUMENTO_VALIDO[documento_tipo]?.formato.test(documento),
+    {
+      path: ["documento"],
+      error: ({ input }) =>
+        DOCUMENTO_VALIDO[(input as { documento_tipo: keyof typeof DOCUMENTO_VALIDO }).documento_tipo]
+          ?.mensaje,
+      when: () => true,
+    },
+  )
+  .refine(({ por_carta, domicilio }) => !por_carta || domicilio !== null, {
+    path: ["domicilio"],
+    error: "Escribe tu dirección para enviarte la carta.",
+    when: () => true,
+  });
+
+export type DatosReclamo = z.input<typeof esquemaReclamo>;
 
 export const LARGO_TITULO = 70;
 export const LARGO_DETALLE = 300;

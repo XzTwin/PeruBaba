@@ -20,7 +20,7 @@
     "capturas": "node herramientas/capturas.mjs",
     "cronometro": "node herramientas/cronometro.mjs",
     "servidor:pruebas": "node herramientas/servidor-pruebas.mjs",
-    "claves:avisos": "node herramientas/claves-avisos.mjs"
+    "claves": "node herramientas/claves.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

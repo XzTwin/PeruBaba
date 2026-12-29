@@ -12,6 +12,12 @@ export const IDS_ESTADO = ESTADOS.map(({ id }) => id) as [Estado, ...Estado[]];
 
 export const buscarEstado = (id: string) => ESTADOS.find((estado) => estado.id === id)!;
 
-/** Si está a la venta. No confundir con el estado del producto. */
-export const SITUACIONES = ["activa", "pausada", "vendida"] as const;
-export type Situacion = (typeof SITUACIONES)[number];
+/** Si está a la venta. No confundir con el estado del producto. La retira un administrador. */
+export type Situacion = "activa" | "pausada" | "vendida" | "retirada";
+
+/** Lo que se lee encima de la foto de lo que ya no se puede comprar. */
+export const ETIQUETAS: Record<Exclude<Situacion, "activa">, string> = {
+  pausada: "En pausa",
+  vendida: "Vendido",
+  retirada: "Retirado",
+};

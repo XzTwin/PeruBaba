@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Resumen } from "@/lib/datos/publicaciones";
-import { buscarEstado } from "@/lib/estados";
+import { buscarEstado, ETIQUETAS } from "@/lib/estados";
 import { rutaPublicacion } from "@/lib/rutas";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,7 @@ export function TarjetaProducto({
   primera?: boolean;
 }) {
   const { titulo, centimos, datos, distrito, estado, situacion, portada } = publicacion;
-  const enVenta = situacion === "activa";
+  const etiqueta = situacion !== "activa" && ETIQUETAS[situacion];
   return (
     <article className="@container relative">
       <Image
@@ -31,12 +31,12 @@ export function TarjetaProducto({
         loading={primera ? "eager" : "lazy"}
         className={cn(
           "aspect-[1/1.21] w-full rounded-[1.125rem] bg-muted object-cover",
-          !enVenta && "opacity-60",
+          etiqueta && "opacity-60",
         )}
       />
-      {!enVenta && (
+      {etiqueta && (
         <p className="absolute top-2.5 left-2.5 rounded-full bg-foreground px-3 py-1 text-sm font-bold text-background">
-          {situacion === "vendida" ? "Vendido" : "En pausa"}
+          {etiqueta}
         </p>
       )}
       <EtiquetaPrecio centimos={centimos} className="relative -mt-[calc(var(--alto)*0.8)]" />

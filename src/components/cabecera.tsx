@@ -20,7 +20,7 @@ const enlace =
 
 export function Cabecera() {
   return (
-    <header className="bg-background md:sticky md:top-0 md:z-40 md:border-b">
+    <header className="bg-background md:sticky md:top-0 md:z-40 md:border-b print:hidden">
       <div className="contenedor flex h-15 items-center gap-1 md:h-18">
         <Link href="/" className="mr-auto flex min-h-11 items-center rounded-lg">
           <Logo className="md:text-[1.875rem]" />

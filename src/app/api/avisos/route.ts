@@ -1,12 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
-
 import { enviarCorreos } from "@/lib/avisos/avisar";
+import { enviarCorreosDeReclamos } from "@/lib/avisos/reclamos";
+import { atenderReloj } from "@/lib/reloj";
 
 /** Lo llama Supabase Cron cada cinco minutos: docs/guia-supabase.md. */
-export async function POST(request: Request) {
-  const esperado = Buffer.from(`Bearer ${process.env.CRON_SECRET}`);
-  const recibido = Buffer.from(request.headers.get("authorization") ?? "");
-  const vale = recibido.length === esperado.length && timingSafeEqual(recibido, esperado);
-  if (!process.env.CRON_SECRET || !vale) return new Response(null, { status: 401 });
-  return Response.json({ enviados: await enviarCorreos() });
-}
+export const POST = (request: Request) =>
+  atenderReloj(request, { mensajes: enviarCorreos, reclamos: enviarCorreosDeReclamos });

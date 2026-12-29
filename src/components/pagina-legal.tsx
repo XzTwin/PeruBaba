@@ -4,6 +4,15 @@ import { FECHA_LEGAL } from "@/lib/legal";
 
 import { Aviso } from "./aviso";
 
+/** Va en todo texto legal hasta que lo apruebe un abogado. */
+export const AvisoBorrador = ({ children }: { children: string }) => (
+  <Aviso className="mt-6">
+    <p>
+      <strong>BORRADOR: requiere revisión legal.</strong> {children}
+    </p>
+  </Aviso>
+);
+
 /** Marco común de Términos y Privacidad. */
 export function PaginaLegal({
   titulo,
@@ -20,13 +29,7 @@ export function PaginaLegal({
       <h1 className="text-[2.125rem] leading-[1.08] font-extrabold md:text-5xl">{titulo}</h1>
       <p className="mt-3 text-muted-foreground">Versión del {FECHA_LEGAL}</p>
 
-      <Aviso className="mt-6">
-        <p>
-          <strong>BORRADOR: requiere revisión legal.</strong> Este texto todavía no es definitivo.
-          Lo que dice sobre reseñas, reportes, verificación y cierre de cuentas describe funciones
-          que aún no están activas.
-        </p>
-      </Aviso>
+      <AvisoBorrador>Este texto todavía no es definitivo.</AvisoBorrador>
 
       <section className="mt-9">
         <h2 className="text-2xl font-bold">Lo esencial</h2>

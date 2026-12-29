@@ -5,6 +5,7 @@ import { BotonAtras } from "@/components/boton-atras";
 import { FormularioPerfil } from "@/components/formulario-perfil";
 import { Skeleton } from "@/components/ui/skeleton";
 import { obtenerDistritos } from "@/lib/datos/distritos";
+import { obtenerMiVerificacion } from "@/lib/datos/verificacion";
 import { rutaInterna } from "@/lib/rutas";
 import { exigirPerfil } from "@/lib/sesion";
 import { urlFotoPerfil } from "@/lib/url-fotos";
@@ -42,6 +43,13 @@ async function Contenido({ searchParams }: Pick<Props, "searchParams">) {
         distritoId: perfil.distrito.id,
         fotoUrl: urlFotoPerfil(perfil.foto_path),
       }}
+      nombreFijo={
+        perfil.verificado_en
+          ? "Ya lo comparamos con tu DNI. No se puede cambiar."
+          : (await obtenerMiVerificacion())?.situacion === "pendiente"
+            ? "No se puede cambiar mientras revisamos tu DNI."
+            : undefined
+      }
       volver={rutaInterna((await searchParams).volver, "/perfil")}
     />
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PaginaLegal } from "@/components/pagina-legal";
 import { EMPRESA } from "@/lib/legal";
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: "Política de privacidad" };
 const DATOS = [
   {
     dato: "Tu correo",
-    para: "Entrar a tu cuenta y avisarte de los mensajes que no leíste.",
+    para: "Entrar a tu cuenta y escribirte: por los mensajes que no leíste, tu verificación o lo que decidamos sobre un reporte.",
     ve: "Solo tú y nosotros.",
   },
   {
@@ -23,6 +24,11 @@ const DATOS = [
     ve: "Cualquiera, también quien llega desde Google. Lo que pones en pausa, solo tú y nosotros.",
   },
   {
+    dato: "Tus ventas y compras confirmadas",
+    para: "Que los dos puedan dejarse una reseña.",
+    ve: "Solo ustedes dos y nosotros.",
+  },
+  {
     dato: "Tus favoritos",
     para: "Que encuentres después lo que guardaste.",
     ve: "Solo tú y nosotros.",
@@ -33,6 +39,11 @@ const DATOS = [
     ve: "Quienes conversan. Nosotros no los leemos, salvo que alguien reporte el chat: ahí vemos solo una copia de los últimos mensajes.",
   },
   {
+    dato: "A quién bloqueas y qué reportas",
+    para: "Que no te vuelvan a escribir, y revisar lo que pasó. De cada reporte guardamos una copia de lo reportado hasta 30 días después de resolverlo.",
+    ve: "Solo tú y nosotros. A la otra persona no le decimos que fuiste tú.",
+  },
+  {
     dato: "La dirección para avisarte en tu celular",
     para: "Que te enteres al momento cuando te escriben. Es opcional y la apagas en Perfil, Avisos.",
     ve: "Solo nosotros.",
@@ -41,6 +52,11 @@ const DATOS = [
     dato: "La foto de tu DNI",
     para: "Darte el sello «Verificado». Es opcional.",
     ve: "Solo quien la revisa. La borramos apenas termina. Guardamos el resultado, la fecha y una marca que no permite conocer tu número.",
+  },
+  {
+    dato: "Lo que escribes en el Libro de Reclamaciones",
+    para: "Responderte, como manda la ley. Pide tu nombre, tu documento y tu correo; el teléfono y la dirección son opcionales.",
+    ve: "Solo nosotros. Te enviamos una copia por correo.",
   },
   {
     dato: "Datos técnicos: hora, dirección IP y tipo de equipo",
@@ -97,8 +113,8 @@ export default function Privacidad() {
         <p>
           Con las empresas que hacen funcionar la app, y solo para eso: Supabase guarda la base de
           datos y las fotos en servidores de São Paulo, Brasil; Vercel muestra la web desde
-          servidores en varios países; Resend envía los correos de mensajes sin leer; y Google, si
-          entras con tu cuenta de Google. Esto significa que tus datos salen del Perú.
+          servidores en varios países; Resend envía los correos; y Google, si entras con tu cuenta de
+          Google. Esto significa que tus datos salen del Perú.
         </p>
         <p>
           Si activas los avisos en tu celular, los entrega la empresa de tu navegador: Google, Apple,
@@ -110,16 +126,35 @@ export default function Privacidad() {
         </p>
       </section>
 
-      <section>
+      <section id="cuanto-tiempo">
         <h2>4. Cuánto tiempo los guardamos</h2>
         <p>
-          Mientras tengas tu cuenta. Si la cierras, borramos tu perfil, tus fotos, tus publicaciones
-          y tus chats, que también dejará de ver la otra persona. Conservamos solo lo que la ley nos
-          obliga a guardar, como los reclamos.
+          Mientras tengas tu cuenta. La borras tú desde{" "}
+          <Link
+            href="/perfil/cuenta"
+            className="font-semibold text-marca-texto underline underline-offset-4"
+          >
+            tu perfil
+          </Link>
+          , y en ese momento borramos tus datos, tus fotos, tus publicaciones, tus ventas y tus chats,
+          que también dejará de ver la otra persona. De las reseñas que escribiste quedan solo las
+          estrellas, sin tu nombre ni lo que contaste.
         </p>
+        <p>Después conservamos solo tres cosas:</p>
+        <ul>
+          <li>
+            Lo que escribiste en el Libro de Reclamaciones, dos años como mínimo, porque la ley lo
+            manda.
+          </li>
+          <li>La copia de un reporte, hasta 30 días después de resolverlo.</li>
+          <li>
+            Si suspendimos tu cuenta, la marca de tu DNI, para que nadie vuelva a verificarse con él.
+          </li>
+        </ul>
         <p>
           Si dejas una publicación a medias, lo que escribiste queda solo en tu celular, hasta por 30
-          días. Las fotos suben mientras escribes, para que publicar sea rápido.
+          días. Las fotos suben mientras escribes, para que publicar sea rápido: si no llegas a
+          publicar, las borramos después de un mes.
         </p>
       </section>
 

@@ -70,6 +70,23 @@ async function alerta(pagina) {
   await pagina.goto("/mensajes/dem3aa3x");
 }
 
+async function venta(pagina) {
+  await entrar(pagina, "rosa@demo.test");
+  await pagina.goto("/mensajes/dem3aa8x");
+  await pagina.getByRole("button", { name: "Sí, lo compré" }).waitFor();
+}
+
+async function dni(pagina) {
+  await entrar(pagina, "admin@demo.test");
+  await pagina.goto("/admin/verificaciones");
+  await pagina.getByRole("img", { name: "DNI de" }).waitFor();
+}
+
+async function perfil(pagina) {
+  await pagina.goto("/u/rosaq234");
+  await pagina.getByRole("heading", { name: "Reseñas" }).waitFor();
+}
+
 const ropa = (pagina) => pagina.goto("/ropa");
 const buscar = (pagina) => pagina.goto("/buscar?q=bentilador");
 const ficha = (pagina) => pagina.goto("/p/x-dem2aa3x");
@@ -78,11 +95,12 @@ const [inicioGrande, fichaChica] = await Promise.all([
   capturar(ESCRITORIO, inicio),
   capturar(CELULAR, ficha),
 ]);
+const tomar = async ([nombre, preparar]) => [nombre, await capturar(CELULAR, preparar)];
 const chicas = await Promise.all(
-  Object.entries({ vender, buscar, chat, alerta, ropa, datos }).map(
-    async ([nombre, preparar]) => [nombre, await capturar(CELULAR, preparar)],
-  ),
+  Object.entries({ vender, buscar, chat, alerta, perfil, dni, ropa, datos }).map(tomar),
 );
+// Después, porque también entra como Rosa: un código nuevo anula el anterior.
+chicas.push(await tomar(["venta", venta]));
 
 const borde = "box-shadow:0 0 0 1px #e6dce2";
 const portada = `

@@ -9,9 +9,9 @@ internet y lo hace todo desde el celular.
 
 ![La página de inicio de PeruBaba en una computadora y, encima, una lámpara en venta a 65 soles vista en un celular](docs/capturas/portada.jpg)
 
-**Estado: en construcción, con 4 de 5 fases listas.** Ya puedes publicar un producto, buscar, guardar
-favoritos y chatear con quien vende. Falta confirmar ventas, dejar reseñas y reportar. Las personas y
-los productos de las capturas son de ejemplo.
+**Estado: la primera versión está completa, pero todavía no abre al público.** Ya puedes publicar, buscar,
+chatear, confirmar una venta, dejar reseñas y reportar. Falta conectarla a los servicios reales y probarla
+en celulares de verdad. Las personas y los productos de las capturas son de ejemplo.
 
 ## Por qué existe
 
@@ -38,6 +38,21 @@ busca ganar por dos cosas: **simplicidad y confianza**.
     <td align="center">Las preguntas de siempre ya están escritas.</td>
   </tr>
   <tr>
+    <th>Confirmar la venta</th>
+    <th>Reseñas de verdad</th>
+    <th>Sello Verificado</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/capturas/venta.png" width="240" alt="Chat sobre un skate vendido: la app pregunta «¿Le compraste esto a Diego?», con los botones «Sí, lo compré» y «No fui yo»"></td>
+    <td align="center"><img src="docs/capturas/perfil.png" width="240" alt="Perfil de Rosa Quispe con el sello Verificado, 4.9 estrellas de 23 reseñas y lo que contó una compradora"></td>
+    <td align="center"><img src="docs/capturas/dni.png" width="240" alt="Panel de administración con un documento de prueba y la lista de lo que hay que mirar antes de dar el sello"></td>
+  </tr>
+  <tr>
+    <td align="center">Quien vende dice a quién; quien compra lo confirma.</td>
+    <td align="center">Solo opinan quienes cerraron una venta.</td>
+    <td align="center">Se compara el DNI y la foto se borra.</td>
+  </tr>
+  <tr>
     <th>Advertir estafas</th>
     <th>Ropa con su portada</th>
     <th>El título ayuda</th>
@@ -56,12 +71,16 @@ busca ganar por dos cosas: **simplicidad y confianza**.
 
 Además:
 
-- **Publicar toma unos 20 segundos**, y una prenda, que pide más datos, unos 23. Lo mide
-  `npm run cronometro`, que imita a una persona con tres fotos, un celular lento y 4G. La meta es menos
-  de 30.
+- **Publicar toma menos de 30 segundos**, también una prenda, que pide más datos. Lo mide
+  `npm run cronometro`, que imita a una persona con tres fotos, un celular lento y 4G.
 - **Los mensajes llegan al momento**, y se ve si ya los leyeron. Quien quiera recibe un aviso en el
   celular, y un correo si pasan 10 minutos sin leer.
-- Se entra con un código que llega al correo. No hay contraseñas.
+- **Se puede reportar y bloquear.** Lo revisa un administrador en su panel. De un chat reportado ve solo una
+  copia de los últimos mensajes.
+- **Tiene Libro de Reclamaciones**, como pide la ley peruana: numera cada hoja, envía la copia por correo y
+  calcula hasta cuándo se puede responder.
+- Se entra con un código que llega al correo. No hay contraseñas. Borrar la cuenta borra también sus fotos y
+  sus chats.
 - Los filtros, como la talla, el precio o el distrito, quedan en el enlace: una búsqueda se puede
   compartir.
 - Quien vende puede editar, pausar, marcar como vendido o eliminar. Si deja algo a medias, el borrador lo
@@ -76,8 +95,8 @@ Además:
 - **Cuándo pedir la cuenta.** Se mira sin registrarse. La cuenta se pide al vender, escribir o guardar,
   y después vuelves a donde estabas.
 - **Cómo se gana la confianza.** Quien vende algo con detalles tiene que contarlos. Un mensaje con un
-  teléfono o un enlace no se bloquea: se advierte. El DNI nunca será público y solo podrán reseñarse
-  quienes cerraron una venta.
+  teléfono o un enlace no se bloquea: se advierte. El DNI nunca es público, y una reseña solo nace de una
+  venta que confirmaron los dos.
 - **Qué no va en la primera versión.** Pagos, comisiones, delivery y publicidad.
 - **Con qué se construye.** Next.js, TypeScript, Tailwind, shadcn/ui y Supabase.
 
@@ -116,7 +135,11 @@ Si quieres mirar el código, empieza por aquí:
 - **[Permisos en la base de datos](supabase/migrations).** Cada quien cambia solo lo suyo, y un chat lo leen
   solo quienes conversan, aunque alguien se salte la web. Lo comprueban las pruebas de
   [perfiles](tests/base/permisos.test.ts), [publicaciones](tests/base/publicaciones.test.ts),
-  [ropa](tests/base/ropa.test.ts) y [chat](tests/base/chat.test.ts).
+  [chat](tests/base/chat.test.ts), [ventas](tests/base/ventas.test.ts) y
+  [reportes](tests/base/reportes.test.ts), entre otras.
+- **[Sello Verificado](src/lib/verificar.ts).** Solo hay una puerta para darlo, lista para conectar un
+  servicio de verificación. Del DNI queda una marca hecha con una clave del servidor (HMAC): sirve para que
+  no verifique dos cuentas, pero no permite volver al número.
 - **[Chat en tiempo real](src/lib/chat/conexion.ts).** Un celular corta la conexión a cada rato. Al volver,
   la app pide a la base lo que faltó, así que ningún mensaje se pierde ni sale dos veces. En
   [sus pruebas](tests/navegador/chat.spec.ts) conversan dos personas a la vez.
@@ -135,7 +158,7 @@ Si quieres mirar el código, empieza por aquí:
 - **[Accesibilidad](tests/navegador/pantallas.spec.ts).** La herramienta axe revisa las
   pantallas en celular y computadora, y nada se corta con letra grande.
 
-Hoy pasan 456 pruebas rápidas y 165 recorridos en el navegador.
+Hoy pasan 593 pruebas rápidas y 195 recorridos en el navegador.
 
 ## Pruébala en tu computadora
 
@@ -154,6 +177,8 @@ npm run demo
 3. El código llega al buzón de prueba: <http://127.0.0.1:54321/buzon>.
 4. Toca **Vender** y publica algo. Sirve cualquier foto.
 5. Para chatear entre dos, abre una ventana de incógnito, entra como `diego@demo.test` y escríbele a Rosa.
+6. En **Perfil**, Rosa tiene una compra por confirmar y una reseña por dejar. Para ver el panel de
+   administración, entra como `admin@demo.test`.
 
 Los datos se borran al cerrar con `Ctrl + C`.
 
@@ -166,7 +191,7 @@ Los datos se borran al cerrar con `Ctrl + C`.
 | `npm run revisar` | Revisa el código y corre las pruebas rápidas |
 | `npm run test:e2e` | Recorre la app en Microsoft Edge, en tamaño celular y computadora |
 | `npm run imagenes` | Redibuja los íconos y la imagen que se ve en WhatsApp |
-| `npm run claves:avisos` | Crea las claves para avisar en el celular |
+| `npm run claves` | Inventa las claves secretas que pide la app |
 | `npm run servidor:pruebas` | Enciende la app de prueba, que necesitan los dos siguientes |
 | `npm run capturas` | Vuelve a tomar las capturas de esta página |
 | `npm run cronometro` | Mide cuánto toma publicar en un celular lento |
@@ -182,19 +207,25 @@ Lo que un abogado debe revisar antes de abrir está en
 2. ✅ Publicar y explorar
 3. ✅ Ropa y moda
 4. ✅ Chat en tiempo real
-5. Ventas, reseñas, reportes y administración
+5. ✅ Ventas, reseñas, reportes y administración
 
-Antes de abrir al público falta conectarla a los servicios reales de correo, avisos y Google, probarla
-en celulares de verdad y que un abogado revise los textos legales.
+Antes de abrir al público falta conectarla a los servicios reales de correo, avisos y Google, protegerla de
+los robots, probarla en celulares de verdad y que un abogado revise los textos legales.
 
 ## In English
 
 PeruBaba is a person-to-person marketplace for Lima, designed for people who have never sold anything
-online. Phases 1 to 4 of 5 are done: passwordless sign-in, public profiles, three-step listings with
-photos, typo-tolerant search, filters, favorites, a clothing section whose fields are defined in the
-database, and real-time chat with read receipts, scam warnings, push notifications and email reminders.
-It has row-level security, accessibility checks and end-to-end tests. It runs locally with sample data
-and is not live yet.
+online. The first version is feature-complete:
+
+- Passwordless sign-in, public profiles and account deletion.
+- Three-step listings with photos, typo-tolerant search, filters, favorites, and a clothing section whose
+  fields are defined in the database.
+- Real-time chat with read receipts, scam warnings, push notifications and email reminders.
+- Sales confirmed by both sides, reviews tied to those sales, ID verification, reporting, blocking and an
+  admin panel.
+
+It has row-level security, accessibility checks and end-to-end tests. It runs locally with sample data and is
+not live yet.
 
 I write the spec, review the plan and the code, and approve each phase before the next one starts. Claude
 Code writes the code and the tests.

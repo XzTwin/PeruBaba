@@ -56,6 +56,7 @@ describe("quien no tiene cuenta", () => {
       "resenas_promedio",
       "resenas_total",
       "respuesta_minutos",
+      "suspendido_en",
       "vende_desde",
       "verificado_en",
     ]);

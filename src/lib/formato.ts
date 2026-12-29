@@ -76,6 +76,22 @@ export function formatearCuando(fecha: string, ahora = new Date()) {
   return (dias < 7 ? diaDeSemana : enCorto).format(dia);
 }
 
+const enLetras = enDia({ day: "numeric", month: "long", year: "numeric" });
+
+/** "28 de diciembre de 2026". Un día sin hora, como "2027-01-19", es ese día en Lima. */
+export function formatearFecha(fecha: string) {
+  return enLetras.format(new Date(fecha.length === 10 ? `${fecha}T12:00:00-05:00` : fecha));
+}
+
+/** Cuántos días faltan. Negativo si ya pasó. */
+export const diasHasta = (dia: string, ahora = new Date()) => Date.parse(dia) / 86_400_000 - diaEnLima(ahora);
+
+/** El último día en que pudo nacer alguien que hoy ya cumplió esos años. */
+export function nacidoAntesDe(anios: number, ahora = new Date()) {
+  const [anio, mes, dia] = enLima.format(ahora).split("-").map(Number);
+  return formatearFecha(new Date(Date.UTC(anio - anios, mes - 1, dia, 17)).toISOString());
+}
+
 /** "diciembre de 2026" */
 export function formatearMes(fecha: string) {
   return mesYAnio.format(new Date(fecha));

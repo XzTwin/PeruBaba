@@ -41,6 +41,8 @@ export type Publicacion = {
   estado: Estado;
   detalle: string | null;
   situacion: Situacion;
+  /** Por qué la retiró un administrador. */
+  motivo_retiro: string | null;
   /** "hoy", "ayer", "hace 3 días" */
   hace: string;
   fotos: Foto[];
@@ -80,7 +82,7 @@ const VENDEDOR = "perfiles!publicaciones_vendedor_id_fkey" as const;
 const COLUMNAS_RESUMEN =
   `codigo, titulo, precio_centimos, categoria_id, atributos, estado, situacion, fotos, vendedor_id, vendedor:${VENDEDOR}(distrito:distritos(nombre))` as const;
 const COLUMNAS_PUBLICACION =
-  `id, codigo, titulo, descripcion, precio_centimos, estado, detalle, situacion, publicada_en, fotos, categoria:categorias(id, nombre), atributos, vendedor:${VENDEDOR}(${COLUMNAS_PERFIL})` as const;
+  `id, codigo, titulo, descripcion, precio_centimos, estado, detalle, situacion, motivo_retiro, publicada_en, fotos, categoria:categorias(id, nombre), atributos, vendedor:${VENDEDOR}(${COLUMNAS_PERFIL})` as const;
 
 export type Resultados = {
   lista: Resumen[];
@@ -172,7 +174,7 @@ async function leerPublicacion(cliente: Cliente, codigo: string): Promise<Public
   };
 }
 
-/** La que ve cualquiera. Null si no existe o está en pausa. */
+/** La que ve cualquiera. Null si no existe, está en pausa o la retiraron. */
 export async function obtenerPublicacion(codigo: string): Promise<Publicacion | null> {
   "use cache";
   cacheTag(etiquetaPublicacion(codigo));
@@ -180,7 +182,8 @@ export async function obtenerPublicacion(codigo: string): Promise<Publicacion | 
 
   const publicacion = await leerPublicacion(crearClientePublico(), codigo);
   // También cambia si quien vende edita su nombre, su foto o su distrito.
-  if (publicacion) cacheTag(etiquetaPerfil(publicacion.vendedor.codigo));
+  // Si no se ve, puede volver: por ejemplo, cuando se deshace una medida.
+  cacheTag(publicacion ? etiquetaPerfil(publicacion.vendedor.codigo) : ETIQUETA_PUBLICACIONES);
   return publicacion;
 }
 

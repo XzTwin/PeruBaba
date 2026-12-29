@@ -2,6 +2,7 @@
 
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import { ErrorDeCampo, describir } from "@/components/campo";
@@ -37,11 +38,13 @@ export function PasoCodigo({
   const [entrando, setEntrando] = useState(false);
 
   function rechazar(mensaje: string) {
-    setError(mensaje);
-    setCodigo("");
-    setEntrando(false);
-    // Espera a que el campo se vuelva a habilitar.
-    requestAnimationFrame(() => campo.current?.focus());
+    // El campo se vuelve a habilitar ya mismo: apagado no podría recibir el cursor.
+    flushSync(() => {
+      setError(mensaje);
+      setCodigo("");
+      setEntrando(false);
+    });
+    campo.current?.focus();
   }
 
   async function entrar(token: string) {

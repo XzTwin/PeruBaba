@@ -34,7 +34,7 @@ async function Contenido({ params }: Pick<Props, "params">) {
   const { codigo } = await params;
   const perfil = await exigirPerfil(rutaEditar(codigo), "vender");
   const publicacion = await obtenerMiPublicacion(codigo);
-  if (!publicacion) notFound();
+  if (!publicacion || publicacion.situacion === "retirada") notFound();
 
   const { titulo, centimos, estado, detalle, descripcion, categoria, atributos, fotos } = publicacion;
   const categorias = await obtenerCategorias();

@@ -11,6 +11,7 @@ import {
   idDistrito,
   nombreDeFoto,
   nuevoCliente,
+  sinTopes,
   type Cliente,
   type Persona,
 } from "./ayudas";
@@ -39,6 +40,7 @@ const publicar = (titulo: string, atributos: Elegidos, categoria?: string) =>
 
 beforeAll(async () => {
   local = await crearSupabaseLocal({ semillas: false });
+  await sinTopes(local);
   visitante = nuevoCliente(local);
   ana = await entrar(local, "ana.prueba@demo.test");
   await crearPerfil(ana.cliente, "Ana Prueba", await idDistrito(local, "Lince")).throwOnError();

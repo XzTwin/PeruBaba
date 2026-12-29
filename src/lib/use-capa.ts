@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { avanzar, retroceder } from "./historial";
+import { avanzar, cambiar, retroceder } from "./historial";
 
 /** Algo que se abre encima de la página y se cierra con el botón atrás del celular. */
 export function useCapa(clave: string) {
@@ -19,6 +19,8 @@ export function useCapa(clave: string) {
   return {
     valor,
     abrir: (nuevo = "1") => avanzar(direccion(nuevo)),
+    /** De una capa abierta a otra, como de un menú a lo que se eligió. */
+    cambiar: (nuevo: string) => cambiar(direccion(nuevo)),
     cerrar: () => retroceder(direccion()),
   };
 }

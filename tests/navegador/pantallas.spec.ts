@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import {
@@ -9,9 +8,9 @@ import {
   expect,
   fotoDeCelular,
   pedirCodigo,
-  quieta,
   test,
 } from "./ayudas";
+import { revisarPantalla, revisarQueEntre } from "./revisar";
 
 const LAMPARA = "/p/lampara-de-mesa-azul-dem2aa3x";
 const CASACA = "/p/casaca-de-jean-talla-m-dem2aa8x";
@@ -31,17 +30,25 @@ const PUBLICAS = [
   "/u/rosaq234",
   "/terminos",
   "/privacidad",
+  "/consejos",
+  "/libro-de-reclamaciones",
   "/no-existe",
 ];
 const CON_CUENTA = [
   "/",
   "/mensajes",
   "/mensajes/dem3aa2x",
+  // Una venta por confirmar entre los dos.
+  "/mensajes/dem3aa8x",
   "/mensajes/zzzzzzzz",
   "/favoritos",
   "/perfil",
   "/perfil/editar",
   "/perfil/avisos",
+  "/perfil/ventas",
+  "/perfil/verificacion",
+  "/perfil/bloqueados",
+  "/perfil/cuenta",
   "/u/dsaz2mgd",
   LAMPARA,
 ];
@@ -51,39 +58,6 @@ async function revisar(page: Page, ruta: string) {
   // En escritorio, la lista de mensajes y la conversación tienen cada una el suyo.
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await revisarPantalla(page, ruta);
-}
-
-/** Contraste, nombres para lectores de pantalla, desborde y tamaño para el dedo. */
-async function revisarPantalla(page: Page, ruta: string) {
-  await expect(page.getByLabel("Cargando")).toHaveCount(0);
-  // Un aviso que se está yendo a mitad de la revisión daría un contraste falso.
-  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
-  await quieta(page);
-
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(
-    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-    `accesibilidad en ${ruta}`,
-  ).toEqual([]);
-
-  const { sobra, chicos } = await page.evaluate(() => {
-    const visibles = [...document.querySelectorAll<HTMLElement>("a, button, input, select, textarea")]
-      // En una opción se toca todo su recuadro, y en una tarjeta, la tarjeta entera.
-      .map((e) => {
-        const cubreTodo = getComputedStyle(e, "::after").position === "absolute";
-        return e.closest<HTMLElement>(cubreTodo ? "label, article" : "label") ?? e;
-      })
-      .map((e) => ({ e, caja: e.getBoundingClientRect(), estilo: getComputedStyle(e) }))
-      .filter(({ caja, estilo }) => caja.width > 1 && caja.height > 1 && estilo.display !== "inline");
-    return {
-      sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      chicos: visibles
-        .filter(({ caja }) => Math.min(caja.width, caja.height) < 44)
-        .map(({ e, caja }) => `${e.textContent || e.ariaLabel} ${caja.width}x${caja.height}`),
-    };
-  });
-  expect.soft(sobra, `desborde horizontal en ${ruta}`).toBeLessThanOrEqual(0);
-  expect.soft(chicos, `zonas táctiles menores a 44 px en ${ruta}`).toEqual([]);
 }
 
 test("las pantallas sin cuenta son accesibles y entran en la pantalla", async ({ page }) => {
@@ -160,22 +134,6 @@ test("los paneles que se abren encima son accesibles", async ({ page }, info) =>
   await revisarPantalla(page, "filtros");
 });
 
-async function revisarQueEntre(page: Page, letra: string, pantalla: string) {
-  const sobra = await page.evaluate((tamano) => {
-    document.documentElement.style.fontSize = tamano;
-    // El chat y los paneles se desplazan aparte: lo que se sale ahí no ensancha la página.
-    const cajas = [document.documentElement, ...document.querySelectorAll(".overflow-y-auto")];
-    // Un precio largo se sale primero de su tarjeta, y recién después de la página.
-    const precios = [...document.querySelectorAll(".etiqueta-precio")];
-    const derecha = (elemento: Element) => elemento.getBoundingClientRect().right;
-    return Math.max(
-      ...cajas.map((caja) => caja.scrollWidth - caja.clientWidth),
-      ...precios.map((precio) => Math.floor(derecha(precio) - derecha(precio.parentElement!))),
-    );
-  }, letra);
-  expect.soft(sobra, pantalla).toBeLessThanOrEqual(0);
-}
-
 for (const { caso, ancho, letra } of [
   { caso: "en un celular muy angosto", ancho: 320, letra: "100%" },
   { caso: "con la letra grande", ancho: 360, letra: "130%" },
@@ -195,6 +153,7 @@ for (const { caso, ancho, letra } of [
       "/perfil",
       "/u/rosaq234",
       "/privacidad",
+      "/libro-de-reclamaciones",
       "/entrar",
     ]) {
       await page.goto(ruta);

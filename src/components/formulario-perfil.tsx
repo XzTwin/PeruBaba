@@ -40,6 +40,7 @@ export function FormularioPerfil({
   usuarioId,
   distritos,
   inicial,
+  nombreFijo,
   volver,
   children,
 }: {
@@ -47,6 +48,8 @@ export function FormularioPerfil({
   usuarioId: string;
   distritos: Distrito[];
   inicial: { nombre: string; distritoId: string; fotoUrl: string | null };
+  /** Por qué no puede cambiar su nombre: ya se comparó, o se está comparando, con su DNI. */
+  nombreFijo?: string;
   volver: string;
   /** Texto debajo del botón. */
   children?: ReactNode;
@@ -140,7 +143,7 @@ export function FormularioPerfil({
       <Campo
         id={`${id}-nombre`}
         etiqueta="Tu nombre"
-        ayuda="Como quieres que te llamen. Puede ser nombre y apellido."
+        ayuda={nombreFijo ?? "Como quieres que te llamen. Puede ser nombre y apellido."}
         error={errores.nombre}
       >
         <Input
@@ -150,6 +153,8 @@ export function FormularioPerfil({
           autoCapitalize="words"
           maxLength={60}
           defaultValue={inicial.nombre}
+          readOnly={nombreFijo !== undefined}
+          className={nombreFijo && "border-transparent bg-secondary"}
           onChange={(evento) => {
             setNombre(evento.target.value);
             setErrores((previos) => ({ ...previos, nombre: undefined }));
@@ -228,9 +233,10 @@ function SelectorDeFoto({
 
   return (
     <div>
-      <div className="flex items-center gap-5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
         <FotoPerfil nombre={nombre} url={url} className="size-24 text-4xl" />
-        <div className="flex flex-wrap items-center gap-x-5">
+        {/* Con la letra grande y poco ancho, pasa debajo de la foto. */}
+        <div className="flex flex-1 basis-40 flex-wrap items-center gap-x-5">
           <Button
             type="button"
             variant="outline"

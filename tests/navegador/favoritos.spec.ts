@@ -34,13 +34,17 @@ test("guarda, quita, y la lista queda al día al volver", async ({ page }) => {
 
   await page.goto(VENTILADOR);
   const titulo = (await page.getByRole("heading", { level: 1 }).textContent())!;
-  await page.getByRole("button", { name: "Guardar en favoritos" }).click();
-  await expect(page.getByText("Guardado en tus favoritos")).toBeVisible();
-  await page.getByRole("button", { name: "Ver", exact: true }).click();
+  const quitar = page.getByRole("button", { name: "Quitar de favoritos" });
+  // El aviso dura cuatro segundos: si la computadora va lenta y se va antes, se guarda otra vez.
+  await expect(async () => {
+    if (await quitar.isVisible()) await quitar.click();
+    await page.getByRole("button", { name: "Guardar en favoritos" }).click();
+    await page.getByRole("button", { name: "Ver", exact: true }).click({ timeout: 4_000 });
+  }).toPass();
   await expect(page).toHaveURL("/favoritos");
   await page.getByRole("link", { name: titulo }).click();
 
-  await page.getByRole("button", { name: "Quitar de favoritos" }).click();
+  await quitar.click();
   await expect(page.getByText("Lo quitamos de tus favoritos")).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Todavía no guardas nada" })).toBeVisible();

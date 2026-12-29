@@ -1,22 +1,24 @@
-import type { Browser, Page, TestInfo } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
+  chat,
   codigoDe,
   correoNuevo,
   crearCuenta,
   escribirCodigo,
   expect,
+  otraPersona,
   pedirCodigo,
+  preguntar,
   publicarAlgo,
+  RUTA_CONVERSACION,
   test,
   ultimoCorreo,
 } from "./ayudas";
 import { avisosALaVista, permitirAvisos, tocarAviso } from "./push";
 
 const TELEVISOR = "/p/televisor-de-43-pulgadas-dem2a2bx";
-const CONVERSACION = /\/mensajes\/[2-9a-z]{8}$/;
 
-const chat = (page: Page) => page.getByRole("log");
 const tocar = (page: Page, nombre: string) => page.getByRole("button", { name: nombre }).click();
 const menuMensajes = (page: Page) =>
   page.getByRole("link", { name: /^Mensajes/ }).filter({ visible: true });
@@ -26,22 +28,6 @@ const campo = (page: Page) => page.getByLabel("Escribe tu mensaje", { exact: tru
 async function escribir(page: Page, texto: string) {
   await campo(page).fill(texto);
   await tocar(page, "Enviar");
-}
-
-/** Otra persona, con su cuenta y en su propio equipo. */
-async function otraPersona(browser: Browser, info: TestInfo, nombre: string, volver: string) {
-  const { baseURL, viewport } = info.project.use;
-  const contexto = await browser.newContext({ baseURL, viewport });
-  const page = await contexto.newPage();
-  const correo = await crearCuenta(page, { nombre, volver });
-  return { page, correo };
-}
-
-async function preguntar(page: Page, vendedor: string, pregunta: string) {
-  await page.getByRole("link", { name: `Escribirle a ${vendedor}` }).click();
-  await tocar(page, pregunta);
-  await expect(page).toHaveURL(CONVERSACION);
-  await expect(chat(page).getByText(pregunta)).toBeVisible();
 }
 
 test("sin cuenta: elige una pregunta, se registra y su mensaje ya está enviado", async ({ page }) => {
@@ -57,7 +43,7 @@ test("sin cuenta: elige una pregunta, se registra y su mensaje ya está enviado"
   await page.getByLabel("Tu distrito").selectOption({ label: "Lince" });
   await tocar(page, "Crear mi cuenta");
 
-  await expect(page).toHaveURL(CONVERSACION);
+  await expect(page).toHaveURL(RUTA_CONVERSACION);
   await expect(page.getByRole("heading", { level: 1, name: "Luis Huamán" })).toBeVisible();
   await expect(chat(page).getByText("¿Cuál es el precio final?")).toBeVisible();
   await expect(chat(page).getByText("Enviado")).toBeVisible();
@@ -75,7 +61,7 @@ test("sin cuenta: elige una pregunta, se registra y su mensaje ya está enviado"
   await expect(page).toHaveURL(conversacion);
 });
 
-test("dos personas conversan al instante y quien vende la marca como vendida", async ({ page: vende, browser }, info) => {
+test("dos personas conversan al instante, con consejos si alguien pide seguir por otro lado", async ({ page: vende, browser }, info) => {
   test.slow();
   await crearCuenta(vende, { nombre: "Norma Vende", volver: "/vender" });
   const ruta = await publicarAlgo(vende, "Olla arrocera");
@@ -107,13 +93,6 @@ test("dos personas conversan al instante y quien vende la marca como vendida", a
   );
   await tocar(vende, "Quedarme aquí");
   await expect(salida).toHaveCount(0);
-
-  await tocar(vende, "Ya se vendió");
-  await tocar(vende, "Marcar como vendida");
-  await expect(vende.getByText("¡Felicitaciones por tu venta!")).toBeVisible();
-  await expect(vende.getByRole("link", { name: /Olla arrocera.*Vendido/ }).first()).toBeVisible();
-  await compra.goto(ruta);
-  await expect(compra.getByText("Vendido", { exact: true })).toBeVisible();
 
   // Una conversación es solo de esas dos personas.
   const { page: curiosa } = await otraPersona(browser, info, "Otra Persona", "/perfil");

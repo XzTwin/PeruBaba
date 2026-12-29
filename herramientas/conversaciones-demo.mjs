@@ -104,6 +104,16 @@ const CONVERSACIONES = [
       ["milagros", 20, "Lo recogí ayer y funciona muy bien. Gracias, Rosa"],
     ],
   },
+  {
+    sobre: "dem2a43x", compra: "rosa", hace: 5 * DIA,
+    mensajes: [
+      ["rosa", 0, "¿Sigue disponible?"],
+      ["diego", 12, "Sí. ¿Para quién es?"],
+      ["rosa", 4, "Para mi sobrino, tiene 12"],
+      ["diego", 3, "Le va a quedar bien. ¿Nos vemos en el Parque Castilla?"],
+      ["rosa", 5, "Sí, mañana a las 4"],
+    ],
+  },
 ];
 
 export async function sembrarConversaciones(sql) {

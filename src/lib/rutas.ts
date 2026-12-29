@@ -28,7 +28,7 @@ export function rutaInterna(
 }
 
 /** Por qué se le pide entrar. Cambia el título de la pantalla. */
-export const MOTIVOS = ["vender", "mensajes", "perfil", "guardar", "escribir"] as const;
+export const MOTIVOS = ["vender", "mensajes", "perfil", "guardar", "escribir", "reportar"] as const;
 export type Motivo = (typeof MOTIVOS)[number];
 
 export function leerMotivo(valor: string | string[] | undefined): Motivo | undefined {

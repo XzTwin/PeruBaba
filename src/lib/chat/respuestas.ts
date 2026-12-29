@@ -23,7 +23,7 @@ export function respuestasRapidas({
   mensajes: { mio: boolean; texto: string }[];
 }): string[] {
   if (soyVendedor && mensajes.at(-1)?.mio !== false) return [];
-  const seAcabo = situacion === null || situacion === "vendida";
+  const seAcabo = situacion !== "activa" && situacion !== "pausada";
   const todas = soyVendedor ? RESPUESTAS : PREGUNTAS;
   return todas.filter(
     (frase) =>

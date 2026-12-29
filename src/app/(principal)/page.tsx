@@ -121,8 +121,8 @@ async function CercaDeTi() {
   if (!distrito) {
     return (
       <Seccion titulo="Cerca de ti">
-        <form action={elegirDistrito} className="flex max-w-xl gap-2.5">
-          <div className="min-w-0 flex-1">
+        <form action={elegirDistrito} className="flex max-w-xl flex-wrap gap-2.5">
+          <div className="min-w-0 flex-1 basis-48">
             <NativeSelect
               name="distrito"
               aria-label="¿En qué distrito estás?"
@@ -131,7 +131,7 @@ async function CercaDeTi() {
               className="h-13"
             >
               <option value="" disabled>
-                ¿En qué distrito estás?
+                Elige tu distrito
               </option>
               <OpcionesDistrito distritos={distritos} />
             </NativeSelect>

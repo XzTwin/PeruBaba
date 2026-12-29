@@ -3,14 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   describirResenas,
   describirRespuesta,
+  diasHasta,
   formatearCuando,
   formatearDia,
+  formatearFecha,
   formatearHace,
   formatearHora,
   formatearMes,
   formatearPrecio,
   iniciales,
   leerPrecio,
+  nacidoAntesDe,
 } from "@/lib/formato";
 
 describe("formatearPrecio", () => {
@@ -116,6 +119,22 @@ it("en el chat, el tiempo de respuesta va más corto", () => {
 it("escribe el mes según la hora de Lima", () => {
   // En UTC ya es 1 de enero; en Lima todavía es 31 de diciembre.
   expect(formatearMes("2027-01-01T03:00:00+00:00")).toBe("diciembre de 2026");
+});
+
+it("un día sin hora es ese día en Lima", () => {
+  expect(formatearFecha("2027-01-19")).toBe("19 de enero de 2027");
+  expect(formatearFecha("2027-01-01T03:00:00+00:00")).toBe("31 de diciembre de 2026");
+});
+
+it("cuenta los días que faltan según la hora de Lima", () => {
+  const noche = new Date("2026-12-28T23:30:00-05:00");
+  expect(diasHasta("2027-01-01", noche)).toBe(4);
+  expect(diasHasta("2026-12-28", noche)).toBe(0);
+  expect(diasHasta("2026-12-27", noche)).toBe(-1);
+});
+
+it("dice hasta cuándo pudo nacer quien ya cumplió 18", () => {
+  expect(nacidoAntesDe(18, new Date("2026-12-28T23:30:00-05:00"))).toBe("28 de diciembre de 2008");
 });
 
 it("distingue una reseña de varias", () => {

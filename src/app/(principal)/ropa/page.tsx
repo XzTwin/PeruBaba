@@ -37,7 +37,7 @@ export default function Ropa() {
         <div className="mt-5 max-w-2xl md:mt-6">
           <Buscador
             etiqueta="Buscar en ropa y moda"
-            ejemplo="Prueba con: casaca talla M"
+            ejemplo="Ej. casaca talla M"
             conservar={{ categoria: ROPA }}
           />
         </div>

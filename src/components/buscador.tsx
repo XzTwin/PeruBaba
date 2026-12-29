@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 /** Es un formulario común: busca aunque la página no haya terminado de cargar. */
 export function Buscador({
   texto,
-  etiqueta = "¿Qué estás buscando?",
+  etiqueta = "¿Qué buscas?",
   ejemplo = etiqueta,
   conservar = {},
 }: {
@@ -36,7 +36,8 @@ export function Buscador({
         maxLength={100}
         enterKeyHint="search"
         autoComplete="off"
-        className="h-14 rounded-full pr-16 pl-5.5"
+        // Con la letra grande en un celular angosto, el ejemplo se achica para leerse entero.
+        className="h-14 rounded-full pr-16 pl-5.5 placeholder:text-[min(1em,5.6vw)]"
       />
       {Object.entries(conservar).map(
         ([clave, valor]) => valor && <input key={clave} type="hidden" name={clave} value={valor} />,

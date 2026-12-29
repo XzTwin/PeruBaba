@@ -11,10 +11,11 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
-import { crearClavesDeAvisos } from "./claves-avisos.mjs";
+import { crearClavesDeAvisos } from "./claves.mjs";
 import { sembrarConversaciones } from "./conversaciones-demo.mjs";
 import { sembrarProductos } from "./productos-demo.mjs";
 import { crearTiempoReal, ESQUEMA_REALTIME, puedeEscuchar } from "./tiempo-real-local.mjs";
+import { sembrarVentas } from "./ventas-demo.mjs";
 
 // Van antes de cargar Supabase Lite, que las lee al arrancar.
 process.env.EXPERIMENTAL_STORAGE = "1";
@@ -48,7 +49,7 @@ const PERMISOS_DE_FABRICA = `
 /** Guarda las fotos en memoria. Se borran al apagar. No distingue versiones. */
 class FotosEnMemoria {
   driver = new Map();
-  /** Las de los productos de ejemplo: se dibujan la primera vez que alguien las mira. */
+  /** Las de los datos de ejemplo: se dibujan la primera vez que alguien las mira. */
   porDibujar = new Map();
   #clave = (bucket, ruta) => `${bucket}/${ruta}`;
 
@@ -66,8 +67,8 @@ class FotosEnMemoria {
 
   async #buscar(bucket, ruta) {
     const clave = this.#clave(bucket, ruta);
-    const dibujar = this.porDibujar.get(ruta);
-    if (dibujar && bucket === "publicaciones" && !this.driver.has(clave)) {
+    const dibujar = this.porDibujar.get(clave);
+    if (dibujar && !this.driver.has(clave)) {
       const { datos, tipo } = await dibujar();
       await this.uploadObject(bucket, ruta, null, datos, tipo, "max-age=31536000");
     }
@@ -113,7 +114,7 @@ class FotosEnMemoria {
 
   async deleteObject(bucket, ruta) {
     this.driver.delete(this.#clave(bucket, ruta));
-    this.porDibujar.delete(ruta);
+    this.porDibujar.delete(this.#clave(bucket, ruta));
   }
 
   async deleteObjects(bucket, rutas) {
@@ -198,10 +199,15 @@ export async function crearSupabaseLocal({ semillas = true, sitio = "http://loca
 
   if (semillas) {
     await connection.driver.exec(await readFile(path.join(RAIZ, "supabase", "seed.sql"), "utf8"));
-    fotos.porDibujar = await sembrarProductos(sql);
+    const porDibujar = { publicaciones: await sembrarProductos(sql) };
     await sembrarConversaciones(sql);
+    porDibujar.documentos = await sembrarVentas(sql);
+    for (const [bucket, dibujos] of Object.entries(porDibujar)) {
+      for (const [ruta, dibujar] of dibujos) fotos.porDibujar.set(`${bucket}/${ruta}`, dibujar);
+    }
   }
   await connection.clearSchemaCache();
+  const almacenes = await sql("select id from storage.buckets where public");
 
   // Esta base tiene una sola conexión. Si dos pedidos se cruzan y uno falla, al
   // deshacer lo suyo deshace también lo que el otro estaba guardando: por ejemplo,
@@ -226,7 +232,10 @@ export async function crearSupabaseLocal({ semillas = true, sitio = "http://loca
   });
 
   return {
-    atender: crearAtencion({ app, correos, sql, fotos, enFila }),
+    atender: crearAtencion({
+      app, correos, sql, fotos, enFila,
+      publicos: new Set(almacenes.map(({ id }) => id)),
+    }),
     tiempoReal,
     clavePublica: CLAVE_PUBLICA,
     claveSecreta: CLAVE_SECRETA,
@@ -270,7 +279,7 @@ const CUENTAS_GOOGLE = [
 ];
 
 /** Agrega a Supabase Lite lo que le falta para parecerse a la nube. */
-function crearAtencion({ app, correos, sql, fotos, enFila }) {
+function crearAtencion({ app, correos, sql, fotos, publicos, enFila }) {
   const codigosGoogle = new Map();
 
   const pedirInterno = (ruta, datos) =>
@@ -382,13 +391,24 @@ function crearAtencion({ app, correos, sql, fotos, enFila }) {
       return canjearCodigoGoogle(await request.json());
     }
     const respuesta = await app.fetch(request);
+    if (request.method === "POST" && url.pathname.startsWith("/storage/v1/object/sign/") && respuesta.ok) {
+      const { signedUrl } = await respuesta.json();
+      return responderJson({ signedURL: signedUrl.replace(/^\/storage\/v1/, "") });
+    }
+    // La nube lista cada archivo sin su carpeta.
+    if (url.pathname.startsWith("/storage/v1/object/list/") && respuesta.ok) {
+      const archivos = await respuesta.json();
+      return responderJson(archivos.map((uno) => ({ ...uno, name: uno.name.split("/").at(-1) })));
+    }
     return url.pathname.startsWith("/rest/v1/") ? comoLaNube(respuesta) : respuesta;
   }
 
   // Las fotos públicas no pasan por la base, así que no hacen fila con lo demás.
   async function mostrarFoto(url) {
     const [, bucket, ruta] = url.pathname.match(/^\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/);
-    const foto = await fotos.getObject(bucket, decodeURIComponent(ruta)).catch(() => null);
+    const foto =
+      publicos.has(bucket) &&
+      (await fotos.getObject(bucket, decodeURIComponent(ruta)).catch(() => null));
     if (!foto) return responderJson({ statusCode: "404", error: "not_found" }, 400);
     return new Response(foto.body, {
       headers: {
@@ -422,15 +442,16 @@ async function comoLaNube(respuesta) {
   return new Response(texto, { status: respuesta.status, headers });
 }
 
-/** Hace de Supabase Cron: le pide a la app que envíe los correos de mensajes sin leer. */
-function encenderReloj(sitio, cada) {
-  const llamar = () =>
-    fetch(`${sitio}/api/avisos`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${CLAVE_DEL_RELOJ}` },
-    }).catch(() => {}); // La app todavía no enciende o ya se apagó.
-  return setInterval(llamar, cada);
-}
+/** Hace de Supabase Cron, que llama a la app cada tanto. */
+const llamarALaApp = (sitio, ruta) =>
+  fetch(`${sitio}/api/${ruta}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${CLAVE_DEL_RELOJ}` },
+  });
+
+const encenderReloj = (sitio, cada) =>
+  // Si falla, la app todavía no enciende o ya se apagó.
+  setInterval(() => llamarALaApp(sitio, "avisos").catch(() => {}), cada);
 
 /**
  * Enciende el Supabase de prueba en http://127.0.0.1:<puerto>.
@@ -454,6 +475,20 @@ export async function encenderSupabaseLocal({
       return res.end();
     }
     if (cortado) return req.socket.destroy();
+    // Cada prueba nombra a su propio administrador. En la nube se hace a mano, en el panel de Supabase.
+    if (req.url.startsWith("/nombrar-administrador?")) {
+      await local.sql(
+        "insert into public.administradores (persona_id) select id from auth.users where email = $1",
+        [new URL(req.url, "http://local").searchParams.get("correo")],
+      );
+      return res.end();
+    }
+
+    // La limpieza de cada día, sin esperar a mañana.
+    if (req.url === "/limpiar") {
+      const respuesta = await llamarALaApp(opciones.sitio, "limpieza");
+      return res.writeHead(respuesta.status, { "content-type": "application/json" }).end(await respuesta.text());
+    }
 
     // Permite que la app, que vive en otro puerto, le hable desde el navegador.
     res.setHeader("access-control-allow-origin", "*");
@@ -507,6 +542,7 @@ export async function encenderSupabaseLocal({
       RESEND_API_KEY: "demo",
       CORREO_REMITENTE: "PeruBaba <avisos@demo.test>",
       CRON_SECRET: CLAVE_DEL_RELOJ,
+      DNI_SECRETO: "solo-para-la-demo-y-las-pruebas-locales",
       AVISOS_DE_PRUEBA: url,
       MINUTOS_PARA_CORREO: String(minutosParaCorreo ?? ""),
     },

@@ -261,7 +261,8 @@ describe("fotos de productos", () => {
     expect((await bucket(beto).list(ana.id)).data).toEqual([]);
 
     await bucket(beto).remove([`${ana.id}/${nombre}.jpg`]);
-    expect((await bucket(ana).list(ana.id)).data).toHaveLength(2);
+    const suyas = (await bucket(ana).list(ana.id)).data?.map(({ name }) => name).sort();
+    expect(suyas).toEqual([`${nombre}-mini`, `${nombre}.jpg`]);
     expect((await bucket(ana).remove([`${ana.id}/${nombre}.jpg`, `${ana.id}/${nombre}-mini`])).data).toHaveLength(2);
   });
 

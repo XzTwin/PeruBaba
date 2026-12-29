@@ -20,10 +20,10 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { escribirAVendedor } from "@/lib/acciones/mensajes";
+import { LARGO_MENSAJE, limpiarParrafos } from "@/lib/chat/mensajes";
 import { PREGUNTAS } from "@/lib/chat/respuestas";
 import { rutaConversacion, rutaEntrar } from "@/lib/rutas";
 import { useCapa } from "@/lib/use-capa";
-import { esquemaMensaje, LARGO_MENSAJE } from "@/lib/validaciones";
 
 const PENDIENTE = "mensaje-al-volver";
 // Con la letra grande en un celular angosto, sin el ícono entra la palabra completa.
@@ -206,7 +206,7 @@ function PrimerMensaje({
         className="mt-6"
         onSubmit={(evento) => {
           evento.preventDefault();
-          const { data: texto } = esquemaMensaje.safeParse(campo.current!.value);
+          const texto = limpiarParrafos(campo.current!.value);
           if (texto) alElegir(texto);
           else campo.current!.focus();
         }}

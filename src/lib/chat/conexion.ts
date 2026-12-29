@@ -22,7 +22,9 @@ export type AvisoDeChat =
       texto: string;
       enviado: string;
     }
-  | { evento: "visto"; conversacion: string; mio: boolean; hasta: number };
+  | { evento: "visto"; conversacion: string; mio: boolean; hasta: number }
+  /** La marcaron como vendida, la confirmaron o la reseñaron. */
+  | { evento: "venta"; conversacion: string };
 
 const REVISAR_SIN_CONEXION = 15_000;
 /** Con la app escondida, los avisos del celular hacen el trabajo y la conexión se cierra. */
@@ -71,6 +73,9 @@ async function conectar() {
     .on("broadcast", { event: "visto" }, ({ payload }) => {
       ponerSinLeer(payload.sin_leer);
       avisar({ evento: "visto", conversacion: payload.conversacion, mio: payload.mio, hasta: payload.hasta });
+    })
+    .on("broadcast", { event: "venta" }, ({ payload }) => {
+      avisar({ evento: "venta", conversacion: payload.conversacion });
     })
     .subscribe((estado) => {
       conectada = estado === "SUBSCRIBED";

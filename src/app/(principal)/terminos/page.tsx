@@ -7,6 +7,8 @@ import { MARCA } from "@/lib/marca";
 
 export const metadata: Metadata = { title: "Términos y condiciones" };
 
+const enlace = "font-semibold text-marca-texto underline underline-offset-4";
+
 export default function Terminos() {
   return (
     <PaginaLegal
@@ -15,7 +17,7 @@ export default function Terminos() {
         `${MARCA.nombre} junta a personas que venden y compran cosas usadas. No vendemos, no cobramos y no entregamos nada.`,
         "El trato es entre ustedes dos. Revisa bien el producto antes de pagar.",
         "Publica solo cosas tuyas, permitidas por la ley y descritas con honestidad.",
-        "Si alguien incumple, podemos quitar su publicación o cerrar su cuenta.",
+        "Si alguien incumple, podemos retirar su publicación o suspender su cuenta. Le decimos por qué.",
       ]}
     >
       <section>
@@ -48,7 +50,13 @@ export default function Terminos() {
             Cuida el acceso a tu correo: quien lo tenga puede entrar a tu cuenta. Nunca te vamos a
             pedir tu código por chat, llamada ni WhatsApp.
           </li>
-          <li>Puedes cerrar tu cuenta cuando quieras. Escríbenos a {EMPRESA.correo}.</li>
+          <li>
+            Puedes borrar tu cuenta cuando quieras, desde{" "}
+            <Link href="/perfil/cuenta" className={enlace}>
+              tu perfil
+            </Link>
+            . No tienes que explicar por qué.
+          </li>
         </ul>
       </section>
 
@@ -59,6 +67,7 @@ export default function Terminos() {
           <li>Usa fotos reales del producto y cuenta sus marcas o fallas.</li>
           <li>Pon el precio total, en soles.</li>
           <li>Cumple lo que acuerdas o avisa a tiempo.</li>
+          <li>Puedes tener hasta 50 publicaciones a la vez y subir 20 al día.</li>
           <li>
             Si vendes de forma habitual, como negocio, te tocan las obligaciones de un proveedor:
             comprobantes, garantías e impuestos.
@@ -99,8 +108,8 @@ export default function Terminos() {
           <li>Trata a los demás con respeto. Nada de insultos, acoso ni publicidad.</li>
           <li>No envíes enlaces engañosos ni pidas códigos o contraseñas.</li>
           <li>
-            Solo pueden dejarse reseña quienes concretaron una venta, y tiene que contar lo que pasó
-            de verdad. No se compran ni se intercambian.
+            Solo pueden dejarse reseña quien vendió y quien confirmó la compra, una vez cada quien.
+            Tiene que contar lo que pasó de verdad. No se compran ni se intercambian.
           </li>
         </ul>
       </section>
@@ -108,17 +117,18 @@ export default function Terminos() {
       <section>
         <h2>8. Qué significa «Verificado»</h2>
         <p>
-          Que revisamos la identidad de esa persona. No es una garantía sobre sus productos ni sobre
-          cómo se va a comportar.
+          Que una persona de nuestro equipo comparó su nombre con la foto de su DNI. No es una
+          garantía sobre sus productos ni sobre cómo se va a comportar.
         </p>
       </section>
 
       <section>
         <h2>9. Cuando algo anda mal</h2>
         <p>
-          Puedes reportar una publicación, un chat o a una persona, y bloquear a quien quieras.
-          Podemos ocultar publicaciones y suspender o cerrar cuentas que incumplan estas reglas. Te
-          diremos el motivo y podrás pedir que lo revisemos, salvo que la ley no nos deje.
+          Puedes reportar una publicación, una reseña, un chat o a una persona, y bloquear a quien
+          quieras. Cada reporte lo revisa una persona. Podemos retirar publicaciones y reseñas, y
+          suspender cuentas que incumplan estas reglas. Te diremos el motivo en la app y podrás pedir
+          que lo revisemos, salvo que la ley no nos deje.
         </p>
       </section>
 
@@ -143,8 +153,12 @@ export default function Terminos() {
       <section>
         <h2>12. Reclamos</h2>
         <p>
-          Si tienes un problema con nuestro servicio, escríbenos a {EMPRESA.correo}. Antes de abrir al
-          público, aquí también estará el Libro de Reclamaciones virtual.
+          Si tienes un problema con nuestro servicio, déjalo por escrito en el{" "}
+          <Link href="/libro-de-reclamaciones" className={enlace}>
+            Libro de Reclamaciones
+          </Link>
+          . No necesitas una cuenta y te respondemos en 15 días hábiles como máximo. También puedes
+          escribirnos a {EMPRESA.correo}.
         </p>
       </section>
 
@@ -152,14 +166,11 @@ export default function Terminos() {
         <h2>13. Cambios y ley que se aplica</h2>
         <p>
           Si cambiamos algo importante, te avisaremos en la app antes de que empiece a regir. Si no
-          estás de acuerdo, puedes cerrar tu cuenta. Se aplican las leyes del Perú.
+          estás de acuerdo, puedes borrar tu cuenta. Se aplican las leyes del Perú.
         </p>
         <p>
           Cómo usamos tus datos está en la{" "}
-          <Link
-            href="/privacidad"
-            className="font-semibold text-marca-texto underline underline-offset-4"
-          >
+          <Link href="/privacidad" className={enlace}>
             Política de privacidad
           </Link>
           .

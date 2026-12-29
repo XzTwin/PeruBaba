@@ -1,22 +1,31 @@
 import { SealCheckIcon, TagIcon } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { BotonAtras } from "@/components/boton-atras";
 import { EtiquetaPrecio } from "@/components/etiqueta-precio";
 import { FotoPerfil } from "@/components/foto-perfil";
 import type { Conversacion } from "@/lib/chat/conversaciones";
+import { ETIQUETAS } from "@/lib/estados";
 import { describirRespuesta } from "@/lib/formato";
 import { rutaPerfilPublico } from "@/lib/rutas";
 import { cn } from "@/lib/utils";
 
 /** Con quién habla y por qué cosa. Siempre a la vista. */
-export function Encabezado({ conversacion }: { conversacion: Conversacion }) {
+export function Encabezado({
+  conversacion,
+  children,
+}: {
+  conversacion: Conversacion;
+  /** Va al otro lado del nombre. */
+  children?: ReactNode;
+}) {
   const { persona, soyVendedor } = conversacion;
   const respuesta = !soyVendedor && describirRespuesta(persona.respuestaMinutos, true);
   return (
     <header className="@container">
-      <div className="flex min-h-15 items-center gap-1 py-1 pr-4 pl-3 md:pl-4">
+      <div className="flex min-h-15 items-center gap-1 py-1 pr-2 pl-3 md:pr-4 md:pl-4">
         <div className="md:hidden">
           <BotonAtras href="/mensajes" />
         </div>
@@ -44,6 +53,7 @@ export function Encabezado({ conversacion }: { conversacion: Conversacion }) {
             )}
           </span>
         </Link>
+        {children}
       </div>
       <Producto conversacion={conversacion} />
     </header>
@@ -90,7 +100,7 @@ function Producto({ conversacion: { producto, titulo, soyVendedor } }: { convers
             {titulo}
           </span>
           {situacion !== "activa" && (
-            <span className="block text-sm font-bold">{situacion === "vendida" ? "Vendido" : "En pausa"}</span>
+            <span className="block text-sm font-bold">{ETIQUETAS[situacion]}</span>
           )}
         </span>
         <EtiquetaPrecio
@@ -101,8 +111,9 @@ function Producto({ conversacion: { producto, titulo, soyVendedor } }: { convers
     </>
   );
 
-  // En pausa solo la ve su dueño: a quien compra, el enlace le diría que ya no está.
-  if (situacion === "pausada" && !soyVendedor) return <div className={estilo}>{contenido}</div>;
+  // En pausa o retirada solo la ve su dueño: a quien compra, el enlace le diría que ya no está.
+  const seVe = situacion === "activa" || situacion === "vendida";
+  if (!seVe && !soyVendedor) return <div className={estilo}>{contenido}</div>;
   return (
     <Link href={ruta} className={cn(estilo, "hover:bg-secondary/60")}>
       {contenido}

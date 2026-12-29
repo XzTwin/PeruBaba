@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { clavesDePush } from "@/lib/avisos/entorno";
 import { obtenerConversacion } from "@/lib/datos/mensajes";
 import { rutaConversacion, rutaEntrar } from "@/lib/rutas";
-import { obtenerSesion } from "@/lib/sesion";
+import { obtenerMiPerfil, obtenerSesion } from "@/lib/sesion";
 
 import { Conversacion } from "./conversacion";
 
@@ -43,6 +43,7 @@ async function Contenido({ params }: Pick<Props, "params">) {
   return (
     <Conversacion
       {...encontrada}
+      suspendida={Boolean((await obtenerMiPerfil())?.suspendido_en)}
       alAbrir={new Date()}
       claveAvisos={clavesDePush()?.publica ?? null}
     />

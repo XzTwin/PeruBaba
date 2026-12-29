@@ -10,6 +10,7 @@ import { EtiquetaPrecio } from "@/components/etiqueta-precio";
 import { FotoPerfil } from "@/components/foto-perfil";
 import { OfrecerAvisos } from "@/components/ofrecer-avisos";
 import { ResumenResenas } from "@/components/resumen-resenas";
+import { BotonReportar } from "@/components/seguridad/opciones-persona";
 import { SelloVerificado } from "@/components/sello-verificado";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,8 +18,10 @@ import { datosDeTarjeta, describirDatos, nombresDe } from "@/lib/atributos";
 import { clavesDePush } from "@/lib/avisos/entorno";
 import { rutaParecidas } from "@/lib/busqueda";
 import { atributoTipo } from "@/lib/categorias";
+import { CHECA_TU_IMEI, esCelular } from "@/lib/celulares";
 import { obtenerCategorias } from "@/lib/datos/categorias";
 import { obtenerCodigoDeConversacion } from "@/lib/datos/mensajes";
+import { laBloquee } from "@/lib/datos/perfiles";
 import {
   esFavorita,
   obtenerMiPublicacion,
@@ -26,6 +29,7 @@ import {
   obtenerPublicacionesDe,
   type Publicacion,
 } from "@/lib/datos/publicaciones";
+import { obtenerMisVentas } from "@/lib/datos/ventas";
 import { buscarEstado } from "@/lib/estados";
 import { describirRespuesta, formatearPrecio } from "@/lib/formato";
 import { MARCA } from "@/lib/marca";
@@ -39,7 +43,7 @@ import { PanelPropio } from "./panel-propio";
 
 type Props = PageProps<"/p/[enlace]">;
 
-/** En pausa, solo la encuentra su dueño. */
+/** En pausa o retirada, solo la encuentra su dueño. */
 const buscar = cache(async (enlace: string) => {
   const codigo = leerCodigo(enlace);
   return codigo && ((await obtenerPublicacion(codigo)) ?? (await obtenerMiPublicacion(codigo)));
@@ -166,8 +170,31 @@ async function Contenido({ params }: Pick<Props, "params">) {
             <li>Reúnanse de día en un lugar público, con gente.</li>
             <li>Revisa el producto antes de pagar.</li>
             <li>No adelantes dinero, ni para «separarlo».</li>
+            {esCelular(titulo) && (
+              <li>
+                Pide ver su IMEI, marcando *#06#, y revisa en{" "}
+                <a
+                  href={CHECA_TU_IMEI}
+                  target="_blank"
+                  rel="noopener"
+                  className="font-semibold underline underline-offset-4"
+                >
+                  Checa tu IMEI
+                </a>{" "}
+                que no sea robado.
+              </li>
+            )}
           </ul>
+          <Link
+            href="/consejos"
+            className="mt-1 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+          >
+            Más consejos
+          </Link>
         </Aviso>
+        <Suspense>
+          <ReportarPublicacion publicacion={publicacion} />
+        </Suspense>
       </div>
 
       <Suspense>
@@ -183,9 +210,31 @@ async function Acciones({ publicacion }: { publicacion: Publicacion }) {
   const sesion = await obtenerSesion();
   if (sesion?.id === vendedor.id) {
     const claves = clavesDePush();
+    const venta =
+      situacion === "vendida" &&
+      (await obtenerMisVentas()).find(
+        ({ soyVendedor, publicacion: suya }) => soyVendedor && suya?.codigo === codigo,
+      );
     return (
       <>
-        <PanelPropio codigo={codigo} ruta={ruta} situacion={situacion} titulo={titulo} centimos={centimos} />
+        <PanelPropio
+          codigo={codigo}
+          ruta={ruta}
+          situacion={situacion}
+          motivo={publicacion.motivo_retiro}
+          venta={
+            venta
+              ? {
+                  id: venta.id,
+                  situacion: venta.situacion,
+                  persona: venta.persona.nombre,
+                  resenada: venta.miResena !== null,
+                }
+              : null
+          }
+          titulo={titulo}
+          centimos={centimos}
+        />
         {claves && situacion === "activa" && (
           <OfrecerAvisos clave={claves.publica} className="mt-3 rounded-2xl border p-5">
             ¿Te avisamos cuando te escriban?
@@ -220,6 +269,25 @@ async function Acciones({ publicacion }: { publicacion: Publicacion }) {
       guardada={guardada}
       conversacion={conversacion}
     />
+  );
+}
+
+async function ReportarPublicacion({ publicacion }: { publicacion: Publicacion }) {
+  const { id, nombre } = publicacion.vendedor;
+  if ((await obtenerSesion())?.id === id) return null;
+  const conCuenta = (await obtenerMiPerfil()) !== null;
+  return (
+    <div className="mt-4">
+      <BotonReportar
+        tipo="publicacion"
+        objeto={publicacion.id}
+        persona={{ id, nombre, bloqueada: conCuenta && (await laBloquee(id)) }}
+        conCuenta={conCuenta}
+        ruta={rutaPublicacion(publicacion)}
+      >
+        Reportar esta publicación
+      </BotonReportar>
+    </div>
   );
 }
 
